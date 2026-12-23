@@ -15,6 +15,8 @@ import { createPlayerControl } from './player.js';
 import { createHud } from './hud.js';
 import { createPost } from './post.js';
 import { createBlobs } from './blobs.js';
+import { createPlane } from './plane.js';
+import { dressSea } from './sea.js';
 import { clamp, rand } from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -73,6 +75,7 @@ async function boot() {
   const mats = getTerrainMaterials();
   const terrain = buildTerrain(mats);
   scene.add(terrain.group);
+  dressSea(terrain.water, sky, scene.fog);
   await tick();
   const world = buildWorld(mats);
   scene.add(world.group);
@@ -82,16 +85,8 @@ async function boot() {
   const post = createPost(renderer, scene, camera), blobs = createBlobs(scene, 24);
   if (control_env) { control.vm.environment = control_env.map; control.vm.environmentIntensity = control_env.intensity * 0.6; }
 
-  const plane = new THREE.Group();
-  {
-    const m = new THREE.MeshLambertMaterial({ color: 0x8b8d80 }), d = new THREE.MeshLambertMaterial({ color: 0x55584f });
-    const part = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); plane.add(o); };
-    part(new THREE.CapsuleGeometry(1.6, 11, 4, 10).rotateX(Math.PI / 2), m, 0, 0, 0);
-    part(new THREE.BoxGeometry(22, 0.3, 2.6), m, 0, 1.3, -0.5); part(new THREE.BoxGeometry(8, 0.2, 1.6), m, 0, 0.5, 7);
-    part(new THREE.BoxGeometry(0.25, 3, 1.8), d, 0, 2.1, 7);
-    for (const x of [-5, 5]) part(new THREE.CylinderGeometry(0.55, 0.55, 2.4, 10).rotateX(Math.PI / 2), d, x, 0.9, -1);
-    plane.visible = false; scene.add(plane);
-  }
+  const plane = createPlane();
+  plane.visible = false; scene.add(plane);
 
   const G = {
     player, chars: [player, ...bots.list], bots, zone, fx, control, hud, camera, scene, renderer, heightAt,
@@ -224,6 +219,7 @@ async function boot() {
     bots.playerChute.visible = player.alive && player.chute && G.state === 'play';
     if (bots.playerChute.visible) bots.playerChute.position.set(player.pos.x, player.pos.y + 5.2, player.pos.z);
     if (G.state !== 'title') { updateBotVisuals(G, dt, camPos); fx.update(dt); control.viewmodel(G, dt); }
+    if (plane.visible) plane.userData.update(G.matchTime, G.state !== 'plane' || G.matchTime > 1.5);
     world.update(camPos.x, camPos.y, camPos.z, camera.rotation.y, camera.rotation.x);
     loot.updateItemVisibility(camPos.x, camPos.z);
     sky.update(camera);
@@ -234,6 +230,8 @@ async function boot() {
     forward(camera.rotation.y, 0, fwd);
     const sx = Math.round((camPos.x + fwd.x * 34) / texel) * texel, sz = Math.round((camPos.z + fwd.z * 34) / texel) * texel;
     sun.target.position.set(sx, heightAt(sx, sz), sz);
+    // riding with the transport, the shadow map goes up with it, so that it shades itself
+    if (plane.visible && camPos.y > 120 && camPos.distanceTo(plane.position) < 90) sun.target.position.copy(plane.position);
     sun.position.copy(sun.target.position).addScaledVector(sky.sunDirection, 180);
     scene.fog.density = camPos.y > 80 ? 0.0017 : 0.0026;
     camera.getWorldDirection(fwd);
