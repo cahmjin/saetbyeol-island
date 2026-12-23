@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>샛별섬 생존전</title>
+<meta name="claude:search" content="샛별섬 생존전은 PC 브라우저에서 혼자 즐기는 배틀로얄 방식의 1인칭 슈팅 게임입니다. 섬에 낙하산으로 내려 장비를 모으고, 좁아지는 안전 구역 안에서 컴퓨터 상대 23명과 싸워 마지막까지 살아남는 것이 목표입니다. 키보드와 마우스가 필요합니다.">
+<link rel="icon" href="data:,">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#1b1d18;color:#f2ecd8;font-family:"Apple SD Gothic Neo","Pretendard","Malgun Gothic",system-ui,sans-serif;user-select:none;-webkit-user-select:none;cursor:default}
+canvas{display:block}
+.layer{position:fixed;inset:0}
+.off{display:none!important}
+#hud{pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+#compass{position:absolute;left:50%;top:8px;margin-left:-260px;transform:scale(.82);transform-origin:center top;opacity:.85}
+#zoneBox{position:absolute;left:0;right:0;top:46px;text-align:center;font-size:12px;font-weight:600}
+#zoneWarn{color:#a9d4ff;min-height:18px}
+#mapBox{position:absolute;right:14px;top:14px;width:180px;opacity:.92}
+#minimap{display:block;width:180px;height:180px;border:1px solid rgba(242,236,216,.55);box-shadow:0 3px 14px rgba(0,0,0,.45)}
+#counts{display:flex;gap:6px;margin-top:6px}
+#counts div{flex:1;background:rgba(22,23,17,.62);padding:2px 8px;font-size:11px;display:flex;justify-content:space-between;align-items:baseline}
+#counts b{font-size:16px}
+#feed{position:absolute;left:14px;top:14px;font-size:12px;line-height:1.75}
+#feed div{background:rgba(22,23,17,.5);padding:0 9px;margin-bottom:3px;width:max-content;animation:fade 7s forwards}
+#feed div.mine{color:#ffd36a}
+@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
+#vitals{position:absolute;left:50%;bottom:14px;width:290px;margin-left:-145px}
+#hpLine{display:flex;align-items:center;gap:10px}
+#hpVal{font-size:20px;font-weight:800;min-width:38px;text-align:right}
+.bar{height:7px;background:rgba(20,20,14,.55);border:1px solid rgba(242,236,216,.35);flex:1}
+.bar i{display:block;height:100%;width:0;background:#e9e2c8}
+#vitals.low #hpVal{color:#ff8a70}
+#vitals.low .bar i{background:#d9553f}
+#armor{display:flex;justify-content:space-between;font-size:11px;margin-top:3px;padding-left:48px}
+#armor b{color:#ffd36a;margin-left:5px}
+#healCount{font-size:11px;opacity:.8;text-align:center;margin-top:2px;padding-left:48px}
+#weapon{position:absolute;right:14px;bottom:14px;text-align:right}
+#ammo{font-size:32px;font-weight:800}
+#reserve{font-size:15px;opacity:.75;margin-left:6px}
+#gunName{font-size:13px;font-weight:700}
+#fireMode{font-size:11px;opacity:.75;min-height:14px}
+#slots{margin-top:5px;display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+#slots div{font-size:11px;padding:1px 8px;background:rgba(22,23,17,.42);min-width:140px;white-space:pre}
+#slots div.on{background:#d8c583;color:#1d1b12;text-shadow:none;font-weight:700}
+#cross{position:absolute;left:50%;top:50%;--gap:10px}
+#cross b{position:absolute;background:#f6f1dd;box-shadow:0 0 2px #000}
+#cross b:nth-child(1){width:2px;height:7px;left:-1px;top:calc(-7px - var(--gap))}
+#cross b:nth-child(2){width:2px;height:7px;left:-1px;top:var(--gap)}
+#cross b:nth-child(3){height:2px;width:7px;top:-1px;left:calc(-7px - var(--gap))}
+#cross b:nth-child(4){height:2px;width:7px;top:-1px;left:var(--gap)}
+#cross b:nth-child(5){width:2px;height:2px;left:-1px;top:-1px}
+#marker{position:absolute;left:50%;top:50%;opacity:0;color:#fff}
+#marker i{position:absolute;width:10px;height:2px;background:currentColor;box-shadow:0 0 3px #000}
+#marker i:nth-child(1){transform:translate(-14px,-9px) rotate(45deg)}
+#marker i:nth-child(2){transform:translate(4px,-9px) rotate(-45deg)}
+#marker i:nth-child(3){transform:translate(-14px,7px) rotate(-45deg)}
+#marker i:nth-child(4){transform:translate(4px,7px) rotate(45deg)}
+#marker.head{color:#ffd23f}
+#marker.kill{color:#ff5a40}
+.arc{position:absolute;left:50%;top:50%;width:0;height:0}
+.arc::before{content:"";position:absolute;left:-60px;top:-140px;width:120px;height:36px;border-top:6px solid #d9452f;border-radius:50%}
+#prompt{position:absolute;left:0;right:0;top:60%;text-align:center;font-size:14px;font-weight:700;white-space:pre}
+#toast{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:14px;font-weight:700;transition:opacity .25s}
+#airInfo{position:absolute;left:0;right:0;top:70%;text-align:center;font-size:14px;font-weight:700;white-space:pre}
+#progress{position:absolute;left:50%;top:65%;width:180px;margin-left:-90px;text-align:center;font-size:12px}
+#progress .bar{height:6px;margin-bottom:4px}
+#outside{position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(50,110,190,.4))}
+#hurtFlash{position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,25,10,.5))}
+#scope{position:fixed;inset:0;background:radial-gradient(circle at center,transparent 0,transparent 37vh,#050503 37.6vh)}
+#scope::before,#scope::after{content:"";position:absolute;left:50%;top:50%;background:#12100c}
+#scope::before{width:74vh;height:1.5px;margin:-.75px 0 0 -37vh}
+#scope::after{height:74vh;width:1.5px;margin:-37vh 0 0 -.75px}
+/* the sniper scope: a wider round picture, a fine reticle with range dots, heavy posts towards the rim */
+#scope.sniper{background:
+  radial-gradient(circle at 50% calc(50% + 5vh),#0a0a08 0 .34vh,transparent .46vh),
+  radial-gradient(circle at 50% calc(50% + 10vh),#0a0a08 0 .34vh,transparent .46vh),
+  radial-gradient(circle at 50% calc(50% + 15vh),#0a0a08 0 .34vh,transparent .46vh),
+  radial-gradient(circle at calc(50% - 7vh) 50%,#0a0a08 0 .34vh,transparent .46vh),
+  radial-gradient(circle at calc(50% + 7vh) 50%,#0a0a08 0 .34vh,transparent .46vh),
+  radial-gradient(circle at center,transparent 0,transparent 38vh,rgba(3,3,2,.5) 41.5vh,#030302 43vh)}
+#scope.sniper::before{width:86vh;height:5px;margin:-2.5px 0 0 -43vh;background:linear-gradient(90deg,#0a0a08 29vh,transparent 29vh,transparent 57vh,#0a0a08 57vh),linear-gradient(#0a0a08,#0a0a08) center/100% 1px no-repeat}
+#scope.sniper::after{height:86vh;width:5px;margin:-43vh 0 0 -2.5px;background:linear-gradient(transparent 63vh,#0a0a08 63vh),linear-gradient(#0a0a08,#0a0a08) center/1px 100% no-repeat}
+#mapwrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(14,15,11,.6)}
+#bigmap{width:min(86vh,86vw);height:min(86vh,86vw);border:2px solid rgba(242,236,216,.6)}
+#inventory{position:absolute;left:18px;top:50%;transform:translateY(-50%);background:rgba(22,23,17,.85);padding:18px 24px;border-left:3px solid #d8c583;min-width:260px}
+#inventory h3{font-size:14px;letter-spacing:.2em;margin-bottom:10px}
+#invBody{white-space:pre;line-height:1.75;font-size:14px}
+#title,#pause,#over{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;text-shadow:0 2px 12px rgba(0,0,0,.85);text-align:center;padding:20px}
+#title{background:linear-gradient(rgba(16,18,12,.25),rgba(16,18,12,.7))}
+#pause,#over{background:rgba(16,17,12,.78)}
+h1{font-size:clamp(46px,7.5vw,100px);font-weight:900;letter-spacing:.06em;line-height:1.1}
+h2{font-size:38px;font-weight:900;letter-spacing:.1em}
+.sub{font-size:13px;letter-spacing:.4em;color:#d8c583;font-weight:700}
+.go{font-size:19px;font-weight:800;padding:12px 44px;background:#d8c583;color:#1d1b12;text-shadow:none;margin-top:6px}
+.keys{display:grid;grid-template-columns:repeat(3,auto);gap:8px 30px;font-size:13px;text-align:left;margin-top:14px}
+.keys b{display:inline-block;min-width:74px;color:#d8c583}
+#bestLine{font-size:14px;color:#d8c583;min-height:18px}
+.panel{display:flex;gap:12px;align-items:center;font-size:13px;cursor:default;background:rgba(22,23,17,.8);padding:10px 18px}
+.panel input{width:220px;accent-color:#d8c583}
+#lockMsg{font-size:13px;color:#ffb39a;min-height:18px}
+#overRank{font-size:76px;font-weight:900;color:#d8c583;line-height:1.1}
+.stats{display:flex;gap:44px}
+.stats b{display:block;font-size:28px}
+.stats span{font-size:12px;opacity:.75}
+#loading,#err{position:fixed;left:0;right:0;top:48%;text-align:center}
+#loading .bar{width:240px;height:6px;margin:10px auto 0}
+.credit{font-size:11px;opacity:.65;margin-top:8px}
+#err{display:none;color:#ffb39a;top:56%;padding:0 20px}
+@media (max-width:1100px){#compass{transform:scale(.66)}#vitals{left:14px;margin:0;width:270px}.keys{grid-template-columns:repeat(2,auto)}}
+</style>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="hud" class="layer off">
+  <div id="outside" class="off"></div>
+  <div id="hurtFlash" class="off"></div>
+  <div id="scope" class="off"></div>
+  <div id="arcs"></div>
+  <div id="cross"><b></b><b></b><b></b><b></b><b></b></div>
+  <div id="marker"><i></i><i></i><i></i><i></i></div>
+  <canvas id="compass" width="520" height="42"></canvas>
+  <div id="zoneBox"><div id="zoneText"></div><div id="zoneWarn"></div></div>
+  <div id="toast"></div>
+  <div id="prompt"></div>
+  <div id="airInfo"></div>
+  <div id="progress" class="off"><div class="bar"><i id="progressFill"></i></div><span id="progressText"></span></div>
+  <div id="feed"></div>
+  <div id="mapBox"><canvas id="minimap" width="220" height="220"></canvas>
+    <div id="counts"><div>생존<b id="alive">24</b></div><div>처치<b id="kills">0</b></div></div></div>
+  <div id="vitals">
+    <div id="hpLine"><span id="hpVal">100</span><div class="bar"><i id="hpFill"></i></div></div>
+    <div id="armor"><span>방탄모<b id="helmetVal">없음</b></span><span>방탄조끼<b id="vestVal">없음</b></span></div>
+    <div id="healCount"></div>
+  </div>
+  <div id="weapon">
+    <div id="gunName"></div><div id="fireMode"></div><span id="ammo">-</span><span id="reserve"></span>
+    <div id="slots"><div id="slot0"></div><div id="slot1"></div><div id="slot2"></div></div>
+  </div>
+  <div id="inventory" class="off"><h3>소지품</h3><div id="invBody"></div></div>
+  <div id="mapwrap" class="off"><canvas id="bigmap" width="900" height="900"></canvas></div>
+</div>
+<div id="title" class="layer off">
+  <div class="sub">24인 생존전 · 혼자서 봇 23명과</div>
+  <h1>샛별섬 생존전</h1>
+  <div id="bestLine"></div>
+  <div class="go">클릭해서 시작</div>
+  <div class="keys">
+    <span><b>W A S D</b>이동</span><span><b>SHIFT</b>전력 질주</span><span><b>C</b>앉기</span>
+    <span><b>SPACE</b>점프 · 강하</span><span><b>좌클릭</b>발사</span><span><b>우클릭</b>정조준</span>
+    <span><b>R</b>재장전</span><span><b>1 2 3</b>무기 교체</span><span><b>G</b>수류탄 (누르고 있다 떼기)</span>
+    <span><b>F</b>줍기 · 상자</span><span><b>H · 4</b>회복</span><span><b>TAB</b>소지품</span>
+    <span><b>M</b>지도</span><span><b>ESC</b>일시정지</span>
+  </div>
+  <div class="credit">Fps Rig AKM by J-Toastie [CC-BY 3.0] via Poly Pizza (https://poly.pizza/m/U6l6wjxFhC)</div>
+</div>
+<div id="pause" class="layer off">
+  <h2>일시정지</h2>
+  <div class="panel">마우스 감도<input id="sens" type="range" min="0.2" max="3" step="0.05"><span id="sensVal"></span></div>
+  <div class="go">클릭해서 계속</div>
+  <div id="lockMsg"></div>
+</div>
+<div id="over" class="layer off">
+  <h2 id="overTitle">탈락</h2>
+  <div id="overRank">#24 / 24</div>
+  <div id="record"></div>
+  <div class="stats">
+    <div><span>처치</span><b id="stKills">0</b></div>
+    <div><span>입힌 피해</span><b id="stDamage">0</b></div>
+    <div><span>생존 시간</span><b id="stTime">0:00</b></div>
+  </div>
+  <div class="go">클릭해서 다시 시작</div>
+</div>
+<div id="loading"><span id="loadText">에셋을 내려받는 중</span><div class="bar"><i id="loadFill"></i></div></div>
+<div id="err">게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</div>
+<script>addEventListener('error',e=>{if(e.target&&e.target.tagName==='SCRIPT')document.getElementById('err').style.display='block'},true)</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

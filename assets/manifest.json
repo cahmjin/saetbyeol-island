@@ -1,0 +1,1648 @@
+{
+ "units": "bytes; bbox in model units, bind pose, Y up; suggestedScale values are visual estimates",
+ "models": [
+  {
+   "path": "models/character/soldier.glb",
+   "kind": "model",
+   "purpose": "all bots, tinted",
+   "source": "https://poly.pizza/m/Btfn3G5Xv4",
+   "size": 1560900,
+   "files": [
+    "models/character/soldier.glb"
+   ],
+   "triangles": 7752,
+   "nodes": 85,
+   "meshes": 4,
+   "bbox": {
+    "min": [
+     -0.295,
+     -0.002,
+     -0.171
+    ],
+    "max": [
+     0.324,
+     1.818,
+     0.463
+    ],
+    "size": [
+     0.619,
+     1.82,
+     0.634
+    ]
+   },
+   "materials": 4,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": true,
+   "clips": [
+    {
+     "name": "CharacterArmature|Death",
+     "duration": 1.042
+    },
+    {
+     "name": "CharacterArmature|Gun_Shoot",
+     "duration": 0.583
+    },
+    {
+     "name": "CharacterArmature|HitRecieve",
+     "duration": 0.542
+    },
+    {
+     "name": "CharacterArmature|HitRecieve_2",
+     "duration": 0.542
+    },
+    {
+     "name": "CharacterArmature|Idle",
+     "duration": 1.667
+    },
+    {
+     "name": "CharacterArmature|Idle_Gun",
+     "duration": 1.667
+    },
+    {
+     "name": "CharacterArmature|Idle_Gun_Pointing",
+     "duration": 1.667
+    },
+    {
+     "name": "CharacterArmature|Idle_Gun_Shoot",
+     "duration": 0.667
+    },
+    {
+     "name": "CharacterArmature|Idle_Neutral",
+     "duration": 1.667
+    },
+    {
+     "name": "CharacterArmature|Idle_Sword",
+     "duration": 1.667
+    },
+    {
+     "name": "CharacterArmature|Interact",
+     "duration": 1.25
+    },
+    {
+     "name": "CharacterArmature|Kick_Left",
+     "duration": 0.917
+    },
+    {
+     "name": "CharacterArmature|Kick_Right",
+     "duration": 0.917
+    },
+    {
+     "name": "CharacterArmature|Punch_Left",
+     "duration": 0.833
+    },
+    {
+     "name": "CharacterArmature|Punch_Right",
+     "duration": 0.833
+    },
+    {
+     "name": "CharacterArmature|Roll",
+     "duration": 1.333
+    },
+    {
+     "name": "CharacterArmature|Run",
+     "duration": 0.792
+    },
+    {
+     "name": "CharacterArmature|Run_Back",
+     "duration": 0.833
+    },
+    {
+     "name": "CharacterArmature|Run_Left",
+     "duration": 0.792
+    },
+    {
+     "name": "CharacterArmature|Run_Right",
+     "duration": 0.792
+    },
+    {
+     "name": "CharacterArmature|Run_Shoot",
+     "duration": 0.833
+    },
+    {
+     "name": "CharacterArmature|Sword_Slash",
+     "duration": 1.0
+    },
+    {
+     "name": "CharacterArmature|Walk",
+     "duration": 1.333
+    },
+    {
+     "name": "CharacterArmature|Wave",
+     "duration": 1.667
+    }
+   ],
+   "suggestedScale": 1,
+   "forward": "+Z",
+   "notes": "height 1.82; NO weapon mesh, attach a gun to bone Wrist.R; materials Swat, Swat_Black, Skin, Visor"
+  },
+  {
+   "path": "models/weapons/rifle.glb",
+   "kind": "model",
+   "purpose": "weapon rifle",
+   "source": "https://poly.pizza/m/ss1nz3gJnx",
+   "size": 498844,
+   "files": [
+    "models/weapons/rifle.glb"
+   ],
+   "triangles": 4353,
+   "nodes": 40,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.024,
+     -0.178,
+     -0.339
+    ],
+    "max": [
+     0.029,
+     0.075,
+     0.359
+    ],
+    "size": [
+     0.053,
+     0.253,
+     0.697
+    ]
+   },
+   "materials": 7,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": true,
+   "clips": [],
+   "suggestedScale": 1.3,
+   "forward": "-Z",
+   "notes": "skinned with named part bones, no animation clips"
+  },
+  {
+   "path": "models/weapons/smg.glb",
+   "kind": "model",
+   "purpose": "weapon smg",
+   "source": "https://poly.pizza/m/RmWDMB5bI9",
+   "size": 261504,
+   "files": [
+    "models/weapons/smg.glb"
+   ],
+   "triangles": 2201,
+   "nodes": 29,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.021,
+     -0.17,
+     -0.181
+    ],
+    "max": [
+     0.021,
+     0.042,
+     0.262
+    ],
+    "size": [
+     0.042,
+     0.212,
+     0.443
+    ]
+   },
+   "materials": 7,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": true,
+   "clips": [],
+   "suggestedScale": 1.3,
+   "forward": "-Z",
+   "notes": "skinned with named part bones, no animation clips"
+  },
+  {
+   "path": "models/weapons/shotgun.glb",
+   "kind": "model",
+   "purpose": "weapon shotgun",
+   "source": "https://poly.pizza/m/NfQETBKOiw",
+   "size": 132360,
+   "files": [
+    "models/weapons/shotgun.glb"
+   ],
+   "triangles": 1069,
+   "nodes": 14,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.023,
+     -0.073,
+     -0.277
+    ],
+    "max": [
+     0.023,
+     0.053,
+     0.319
+    ],
+    "size": [
+     0.046,
+     0.127,
+     0.597
+    ]
+   },
+   "materials": 6,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": true,
+   "clips": [],
+   "suggestedScale": 1.3,
+   "forward": "-Z",
+   "notes": "skinned with named part bones, no animation clips"
+  },
+  {
+   "path": "models/weapons/marksman.glb",
+   "kind": "model",
+   "purpose": "weapon marksman",
+   "source": "https://poly.pizza/m/kwJawENuvA",
+   "size": 360692,
+   "files": [
+    "models/weapons/marksman.glb"
+   ],
+   "triangles": 3208,
+   "nodes": 30,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.031,
+     -0.139,
+     -0.545
+    ],
+    "max": [
+     0.046,
+     0.103,
+     0.416
+    ],
+    "size": [
+     0.077,
+     0.242,
+     0.961
+    ]
+   },
+   "materials": 7,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": true,
+   "clips": [],
+   "suggestedScale": 1.3,
+   "forward": "-Z",
+   "notes": "skinned with named part bones, no animation clips"
+  },
+  {
+   "path": "models/weapons/pistol.glb",
+   "kind": "model",
+   "purpose": "weapon pistol",
+   "source": "https://poly.pizza/m/r8RjoAwN5A",
+   "size": 156948,
+   "files": [
+    "models/weapons/pistol.glb"
+   ],
+   "triangles": 1244,
+   "nodes": 22,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.013,
+     -0.093,
+     -0.117
+    ],
+    "max": [
+     0.013,
+     0.042,
+     0.075
+    ],
+    "size": [
+     0.027,
+     0.135,
+     0.192
+    ]
+   },
+   "materials": 6,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": true,
+   "clips": [],
+   "suggestedScale": 1.2,
+   "forward": "-Z",
+   "notes": "skinned with named part bones, no animation clips"
+  },
+  {
+   "path": "models/weapons/fps_arms_akm.glb",
+   "kind": "model",
+   "purpose": "first-person arms with AKM",
+   "source": "https://poly.pizza/m/U6l6wjxFhC",
+   "size": 870400,
+   "files": [
+    "models/weapons/fps_arms_akm.glb"
+   ],
+   "triangles": 7679,
+   "nodes": 32,
+   "meshes": 2,
+   "bbox": {
+    "min": [
+     -11.164,
+     -3.477,
+     -4.05
+    ],
+    "max": [
+     12.403,
+     3.291,
+     5.006
+    ],
+    "size": [
+     23.567,
+     6.767,
+     9.056
+    ]
+   },
+   "materials": 12,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": true,
+   "clips": [
+    {
+     "name": "Armature|Idle",
+     "duration": 2.625
+    },
+    {
+     "name": "Armature|Reload",
+     "duration": 2.583
+    },
+    {
+     "name": "Armature|Shoot",
+     "duration": 0.167
+    }
+   ],
+   "suggestedScale": 0.039,
+   "forward": "+X (rotate +90deg about Y to face -Z)",
+   "notes": "gun is a separate mesh AKM_model, arms mesh ArmModel"
+  },
+  {
+   "path": "models/env/shed_a.glb",
+   "kind": "model",
+   "purpose": "shed a",
+   "source": "https://poly.pizza/m/JrFL3mLOKg",
+   "size": 256252,
+   "files": [
+    "models/env/shed_a.glb"
+   ],
+   "triangles": 5236,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.705,
+     -0.004,
+     -0.629
+    ],
+    "max": [
+     0.705,
+     0.757,
+     0.837
+    ],
+    "size": [
+     1.411,
+     0.761,
+     1.466
+    ]
+   },
+   "materials": 2,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 8,
+   "notes": "miniature; has props on its base"
+  },
+  {
+   "path": "models/env/shed_b.glb",
+   "kind": "model",
+   "purpose": "shed b",
+   "source": "https://poly.pizza/m/fkTsDdpQAA",
+   "size": 514028,
+   "files": [
+    "models/env/shed_b.glb"
+   ],
+   "triangles": 8160,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.849,
+     -0.01,
+     -0.678
+    ],
+    "max": [
+     0.874,
+     0.491,
+     0.702
+    ],
+    "size": [
+     1.723,
+     0.502,
+     1.38
+    ]
+   },
+   "materials": 7,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 8,
+   "notes": "miniature; has props on its base"
+  },
+  {
+   "path": "models/env/house_a.glb",
+   "kind": "model",
+   "purpose": "house a",
+   "source": "https://poly.pizza/m/roqiHdrpgc",
+   "size": 1068268,
+   "files": [
+    "models/env/house_a.glb"
+   ],
+   "triangles": 19714,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -1.65,
+     -0.014,
+     -1.436
+    ],
+    "max": [
+     1.994,
+     2.912,
+     1.648
+    ],
+    "size": [
+     3.644,
+     2.926,
+     3.084
+    ]
+   },
+   "materials": 4,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 2.6,
+   "notes": "exterior shell"
+  },
+  {
+   "path": "models/env/house_b.glb",
+   "kind": "model",
+   "purpose": "house b",
+   "source": "https://poly.pizza/m/sDQJBImZuw",
+   "size": 761852,
+   "files": [
+    "models/env/house_b.glb"
+   ],
+   "triangles": 16608,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -1.874,
+     -0.001,
+     -1.372
+    ],
+    "max": [
+     1.874,
+     4.662,
+     1.372
+    ],
+    "size": [
+     3.747,
+     4.663,
+     2.744
+    ]
+   },
+   "materials": 7,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 2.2,
+   "notes": "exterior shell, 3 storeys"
+  },
+  {
+   "path": "models/env/container.glb",
+   "kind": "model",
+   "purpose": "container",
+   "source": "https://poly.pizza/m/dQXRtm5GbO",
+   "size": 57020,
+   "files": [
+    "models/env/container.glb"
+   ],
+   "triangles": 1336,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -2.18,
+     0.031,
+     -1.045
+    ],
+    "max": [
+     2.18,
+     2.161,
+     1.045
+    ],
+    "size": [
+     4.359,
+     2.131,
+     2.09
+    ]
+   },
+   "materials": 2,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1.2,
+   "notes": ""
+  },
+  {
+   "path": "models/env/container_structure.glb",
+   "kind": "model",
+   "purpose": "container structure",
+   "source": "https://poly.pizza/m/ebmepOXDRd",
+   "size": 245716,
+   "files": [
+    "models/env/container_structure.glb"
+   ],
+   "triangles": 3966,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -4.638,
+     -0.053,
+     -1.807
+    ],
+    "max": [
+     3.337,
+     4.507,
+     2.715
+    ],
+    "size": [
+     7.975,
+     4.56,
+     4.521
+    ]
+   },
+   "materials": 6,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1.2,
+   "notes": "origin off-centre"
+  },
+  {
+   "path": "models/env/pine.glb",
+   "kind": "model",
+   "purpose": "pine",
+   "source": "https://poly.pizza/m/igSu0cPoBz",
+   "size": 2147312,
+   "files": [
+    "models/env/pine.glb"
+   ],
+   "triangles": 1646,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -2.988,
+     -0.235,
+     -3.778
+    ],
+    "max": [
+     3.432,
+     8.489,
+     2.444
+    ],
+    "size": [
+     6.42,
+     8.724,
+     6.222
+    ]
+   },
+   "materials": 2,
+   "texturedMaterials": 2,
+   "vertexColors": true,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1,
+   "notes": "leaves are BLEND: use alphaTest; has vertex colors"
+  },
+  {
+   "path": "models/env/sandbags_small.glb",
+   "kind": "model",
+   "purpose": "sandbags small",
+   "source": "https://poly.pizza/m/iHyRewQQcN",
+   "size": 66628,
+   "files": [
+    "models/env/sandbags_small.glb"
+   ],
+   "triangles": 3584,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -1.155,
+     -0.011,
+     -0.43
+    ],
+    "max": [
+     1.16,
+     0.921,
+     0.318
+    ],
+    "size": [
+     2.315,
+     0.932,
+     0.747
+    ]
+   },
+   "materials": 1,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1,
+   "notes": ""
+  },
+  {
+   "path": "models/env/car_broken.glb",
+   "kind": "model",
+   "purpose": "car broken",
+   "source": "https://poly.pizza/m/Y67erogmR9",
+   "size": 211012,
+   "files": [
+    "models/env/car_broken.glb"
+   ],
+   "triangles": 5432,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -1.321,
+     -0.098,
+     -2.545
+    ],
+    "max": [
+     1.321,
+     1.662,
+     2.949
+    ],
+    "size": [
+     2.641,
+     1.76,
+     5.494
+    ]
+   },
+   "materials": 4,
+   "texturedMaterials": 0,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 0.85,
+   "notes": ""
+  },
+  {
+   "path": "models/env/fence_metal.glb",
+   "kind": "model",
+   "purpose": "fence metal",
+   "source": "https://poly.pizza/m/qWKhREFj7H",
+   "size": 89540,
+   "files": [
+    "models/env/fence_metal.glb"
+   ],
+   "triangles": 218,
+   "nodes": 2,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -1.774,
+     -0.001,
+     -0.206
+    ],
+    "max": [
+     1.774,
+     2.874,
+     -0.091
+    ],
+    "size": [
+     3.549,
+     2.875,
+     0.115
+    ]
+   },
+   "materials": 2,
+   "texturedMaterials": 1,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 0.85,
+   "notes": "mesh panel is BLEND: use alphaTest"
+  },
+  {
+   "path": "models/props/rock_07/rock_07_1k.gltf",
+   "kind": "model",
+   "purpose": "rock 07",
+   "source": "https://polyhaven.com/a/rock_07",
+   "size": 2184088,
+   "files": [
+    "models/props/rock_07/rock_07_1k.gltf",
+    "models/props/rock_07/textures/rock_07_nor_gl_1k.jpg",
+    "models/props/rock_07/textures/rock_07_diff_1k.jpg",
+    "models/props/rock_07/textures/rock_07_arm_1k.jpg",
+    "models/props/rock_07/rock_07.bin"
+   ],
+   "triangles": 14844,
+   "nodes": 1,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.088,
+     -0.002,
+     -0.178
+    ],
+    "max": [
+     0.081,
+     0.142,
+     0.142
+    ],
+    "size": [
+     0.169,
+     0.144,
+     0.32
+    ]
+   },
+   "materials": 1,
+   "texturedMaterials": 1,
+   "vertexColors": true,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 8,
+   "notes": "tiny in source"
+  },
+  {
+   "path": "models/props/rock_09/rock_09_1k.gltf",
+   "kind": "model",
+   "purpose": "rock 09",
+   "source": "https://polyhaven.com/a/rock_09",
+   "size": 1964421,
+   "files": [
+    "models/props/rock_09/rock_09_1k.gltf",
+    "models/props/rock_09/textures/rock_09_nor_gl_1k.jpg",
+    "models/props/rock_09/textures/rock_09_diff_1k.jpg",
+    "models/props/rock_09/textures/rock_09_arm_1k.jpg",
+    "models/props/rock_09/rock_09.bin"
+   ],
+   "triangles": 12416,
+   "nodes": 1,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.037,
+     -0.001,
+     -0.061
+    ],
+    "max": [
+     0.037,
+     0.032,
+     0.084
+    ],
+    "size": [
+     0.074,
+     0.033,
+     0.145
+    ]
+   },
+   "materials": 1,
+   "texturedMaterials": 1,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 20,
+   "notes": "tiny in source"
+  },
+  {
+   "path": "models/props/barrel_03/barrel_03_1k.gltf",
+   "kind": "model",
+   "purpose": "barrel 03",
+   "source": "https://polyhaven.com/a/barrel_03",
+   "size": 574136,
+   "files": [
+    "models/props/barrel_03/barrel_03_1k.gltf",
+    "models/props/barrel_03/textures/barrel_03_nor_gl_1k.jpg",
+    "models/props/barrel_03/textures/barrel_03_diff_1k.jpg",
+    "models/props/barrel_03/textures/barrel_03_arm_1k.jpg",
+    "models/props/barrel_03/barrel_03.bin"
+   ],
+   "triangles": 1473,
+   "nodes": 1,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.317,
+     -0.0,
+     -0.319
+    ],
+    "max": [
+     0.317,
+     0.93,
+     0.319
+    ],
+    "size": [
+     0.634,
+     0.93,
+     0.639
+    ]
+   },
+   "materials": 1,
+   "texturedMaterials": 1,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1,
+   "notes": ""
+  },
+  {
+   "path": "models/props/wooden_crate_02/wooden_crate_02_1k.gltf",
+   "kind": "model",
+   "purpose": "wooden crate 02",
+   "source": "https://polyhaven.com/a/wooden_crate_02",
+   "size": 2236220,
+   "files": [
+    "models/props/wooden_crate_02/wooden_crate_02_1k.gltf",
+    "models/props/wooden_crate_02/textures/wooden_crate_02_nor_gl_1k.jpg",
+    "models/props/wooden_crate_02/textures/wooden_crate_02_diff_1k.jpg",
+    "models/props/wooden_crate_02/textures/wooden_crate_02_arm_1k.jpg",
+    "models/props/wooden_crate_02/wooden_crate_02.bin"
+   ],
+   "triangles": 5176,
+   "nodes": 2,
+   "meshes": 2,
+   "bbox": {
+    "min": [
+     -0.265,
+     -0.01,
+     -0.583
+    ],
+    "max": [
+     0.265,
+     0.454,
+     0.583
+    ],
+    "size": [
+     0.529,
+     0.464,
+     1.166
+    ]
+   },
+   "materials": 1,
+   "texturedMaterials": 1,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1,
+   "notes": ""
+  },
+  {
+   "path": "models/props/old_military_crate/old_military_crate_1k.gltf",
+   "kind": "model",
+   "purpose": "old military crate",
+   "source": "https://polyhaven.com/a/old_military_crate",
+   "size": 2495423,
+   "files": [
+    "models/props/old_military_crate/old_military_crate_1k.gltf",
+    "models/props/old_military_crate/textures/old_military_crate_nor_gl_1k.jpg",
+    "models/props/old_military_crate/textures/old_military_crate_diff_1k.jpg",
+    "models/props/old_military_crate/textures/old_military_crate_arm_1k.jpg",
+    "models/props/old_military_crate/old_military_crate.bin"
+   ],
+   "triangles": 20952,
+   "nodes": 10,
+   "meshes": 5,
+   "bbox": {
+    "min": [
+     -0.913,
+     -0.0,
+     -0.667
+    ],
+    "max": [
+     0.902,
+     0.301,
+     0.309
+    ],
+    "size": [
+     1.815,
+     0.301,
+     0.976
+    ]
+   },
+   "materials": 1,
+   "texturedMaterials": 1,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1,
+   "notes": "two crates side by side (one open), 10 meshes"
+  },
+  {
+   "path": "models/props/concrete_road_barrier_02/concrete_road_barrier_02_1k.gltf",
+   "kind": "model",
+   "purpose": "concrete road barrier 02",
+   "source": "https://polyhaven.com/a/concrete_road_barrier_02",
+   "size": 2928100,
+   "files": [
+    "models/props/concrete_road_barrier_02/concrete_road_barrier_02_1k.gltf",
+    "models/props/concrete_road_barrier_02/textures/concrete_road_barrier_02_nor_gl_1k.jpg",
+    "models/props/concrete_road_barrier_02/textures/concrete_road_barrier_02_diff_1k.jpg",
+    "models/props/concrete_road_barrier_02/textures/concrete_road_barrier_02_arm_1k.jpg",
+    "models/props/concrete_road_barrier_02/concrete_road_barrier_02.bin"
+   ],
+   "triangles": 23822,
+   "nodes": 1,
+   "meshes": 1,
+   "bbox": {
+    "min": [
+     -0.776,
+     -0.003,
+     -0.254
+    ],
+    "max": [
+     0.789,
+     1.109,
+     0.188
+    ],
+    "size": [
+     1.565,
+     1.112,
+     0.442
+    ]
+   },
+   "materials": 1,
+   "texturedMaterials": 1,
+   "vertexColors": false,
+   "skinned": false,
+   "clips": [],
+   "suggestedScale": 1,
+   "notes": "23.8k triangles: instance sparingly"
+  },
+  {
+   "path": "models/nature/tree_fir_tall.glb",
+   "kind": "model",
+   "purpose": "fir_sapling_medium (baked into card trees)",
+   "source": "https://polyhaven.com/a/fir_sapling_medium",
+   "size": 2515928,
+   "files": [
+    "models/nature/tree_fir_tall.glb"
+   ],
+   "triangles": 3408
+  },
+  {
+   "path": "models/nature/tree_fir_young.glb",
+   "kind": "model",
+   "purpose": "fir_sapling_medium (baked into card trees)",
+   "source": "https://polyhaven.com/a/fir_sapling_medium",
+   "size": 2443308,
+   "files": [
+    "models/nature/tree_fir_young.glb"
+   ],
+   "triangles": 1968
+  },
+  {
+   "path": "models/nature/tree_fir_tall_billboard.png",
+   "kind": "billboard",
+   "purpose": "fir_sapling_medium (baked into card trees)",
+   "source": "https://polyhaven.com/a/fir_sapling_medium",
+   "size": 560780,
+   "files": [
+    "models/nature/tree_fir_tall_billboard.png"
+   ]
+  },
+  {
+   "path": "models/nature/tree_pine_medium.glb",
+   "kind": "model",
+   "purpose": "pine_sapling_small (baked into card trees)",
+   "source": "https://polyhaven.com/a/pine_sapling_small",
+   "size": 2680948,
+   "files": [
+    "models/nature/tree_pine_medium.glb"
+   ],
+   "triangles": 2328
+  },
+  {
+   "path": "models/nature/tree_pine_medium_billboard.png",
+   "kind": "billboard",
+   "purpose": "pine_sapling_small (baked into card trees)",
+   "source": "https://polyhaven.com/a/pine_sapling_small",
+   "size": 478034,
+   "files": [
+    "models/nature/tree_pine_medium_billboard.png"
+   ]
+  },
+  {
+   "path": "models/nature/grass_a.glb",
+   "kind": "model",
+   "purpose": "grass_medium_01",
+   "source": "https://polyhaven.com/a/grass_medium_01",
+   "size": 713552,
+   "files": [
+    "models/nature/grass_a.glb"
+   ],
+   "triangles": 72
+  },
+  {
+   "path": "models/nature/grass_b.glb",
+   "kind": "model",
+   "purpose": "grass_medium_02",
+   "source": "https://polyhaven.com/a/grass_medium_02",
+   "size": 685380,
+   "files": [
+    "models/nature/grass_b.glb"
+   ],
+   "triangles": 72
+  },
+  {
+   "path": "models/nature/fern.glb",
+   "kind": "model",
+   "purpose": "fern_02",
+   "source": "https://polyhaven.com/a/fern_02",
+   "size": 874224,
+   "files": [
+    "models/nature/fern.glb"
+   ],
+   "triangles": 6232
+  },
+  {
+   "path": "models/nature/shrub_a.glb",
+   "kind": "model",
+   "purpose": "shrub_02",
+   "source": "https://polyhaven.com/a/shrub_02",
+   "size": 1025628,
+   "files": [
+    "models/nature/shrub_a.glb"
+   ],
+   "triangles": 7586
+  },
+  {
+   "path": "models/nature/shrub_b.glb",
+   "kind": "model",
+   "purpose": "shrub_04",
+   "source": "https://polyhaven.com/a/shrub_04",
+   "size": 927132,
+   "files": [
+    "models/nature/shrub_b.glb"
+   ],
+   "triangles": 5620
+  },
+  {
+   "path": "models/nature/boulder.glb",
+   "kind": "model",
+   "purpose": "boulder_01",
+   "source": "https://polyhaven.com/a/boulder_01",
+   "size": 3160892,
+   "files": [
+    "models/nature/boulder.glb"
+   ],
+   "triangles": 12000
+  },
+  {
+   "path": "models/nature/rock_face_01.glb",
+   "kind": "model",
+   "purpose": "rock_face_01",
+   "source": "https://polyhaven.com/a/rock_face_01",
+   "size": 2792836,
+   "files": [
+    "models/nature/rock_face_01.glb"
+   ],
+   "triangles": 8999
+  },
+  {
+   "path": "models/nature/rock_face_02.glb",
+   "kind": "model",
+   "purpose": "rock_face_02",
+   "source": "https://polyhaven.com/a/rock_face_02",
+   "size": 3078452,
+   "files": [
+    "models/nature/rock_face_02.glb"
+   ],
+   "triangles": 10000
+  },
+  {
+   "path": "models/nature/rocks_moss.glb",
+   "kind": "model",
+   "purpose": "rock_moss_set_01",
+   "source": "https://polyhaven.com/a/rock_moss_set_01",
+   "size": 883736,
+   "files": [
+    "models/nature/rocks_moss.glb"
+   ],
+   "triangles": 16799
+  },
+  {
+   "path": "models/props2/covered_car.glb",
+   "kind": "model",
+   "purpose": "covered_car",
+   "source": "https://polyhaven.com/a/covered_car",
+   "size": 2367100,
+   "files": [
+    "models/props2/covered_car.glb"
+   ],
+   "triangles": 12592
+  },
+  {
+   "path": "models/props2/tyre.glb",
+   "kind": "model",
+   "purpose": "old_tyre",
+   "source": "https://polyhaven.com/a/old_tyre",
+   "size": 236984,
+   "files": [
+    "models/props2/tyre.glb"
+   ],
+   "triangles": 2880
+  },
+  {
+   "path": "models/props2/barrel.glb",
+   "kind": "model",
+   "purpose": "Barrel_01",
+   "source": "https://polyhaven.com/a/Barrel_01",
+   "size": 249244,
+   "files": [
+    "models/props2/barrel.glb"
+   ],
+   "triangles": 2682
+  },
+  {
+   "path": "models/props2/military_crate_long.glb",
+   "kind": "model",
+   "purpose": "wooden_military_crate",
+   "source": "https://polyhaven.com/a/wooden_military_crate",
+   "size": 2690188,
+   "files": [
+    "models/props2/military_crate_long.glb"
+   ],
+   "triangles": 9000
+  },
+  {
+   "path": "models/props2/ammo_box.glb",
+   "kind": "model",
+   "purpose": "ammo_box",
+   "source": "https://polyhaven.com/a/ammo_box",
+   "size": 247244,
+   "files": [
+    "models/props2/ammo_box.glb"
+   ],
+   "triangles": 4382
+  },
+  {
+   "path": "models/props2/jerrycan.glb",
+   "kind": "model",
+   "purpose": "metal_jerrycan",
+   "source": "https://polyhaven.com/a/metal_jerrycan",
+   "size": 371180,
+   "files": [
+    "models/props2/jerrycan.glb"
+   ],
+   "triangles": 7000
+  },
+  {
+   "path": "models/props2/cement_bag.glb",
+   "kind": "model",
+   "purpose": "cement_bag",
+   "source": "https://polyhaven.com/a/cement_bag",
+   "size": 109700,
+   "files": [
+    "models/props2/cement_bag.glb"
+   ],
+   "triangles": 844
+  },
+  {
+   "path": "models/interior/table.glb",
+   "kind": "model",
+   "purpose": "WoodenTable_01",
+   "source": "https://polyhaven.com/a/WoodenTable_01",
+   "size": 191212,
+   "files": [
+    "models/interior/table.glb"
+   ],
+   "triangles": 952
+  },
+  {
+   "path": "models/interior/chair.glb",
+   "kind": "model",
+   "purpose": "painted_wooden_chair_01",
+   "source": "https://polyhaven.com/a/painted_wooden_chair_01",
+   "size": 180052,
+   "files": [
+    "models/interior/chair.glb"
+   ],
+   "triangles": 724
+  },
+  {
+   "path": "models/interior/sofa.glb",
+   "kind": "model",
+   "purpose": "Sofa_01",
+   "source": "https://polyhaven.com/a/Sofa_01",
+   "size": 517212,
+   "files": [
+    "models/interior/sofa.glb"
+   ],
+   "triangles": 4101
+  },
+  {
+   "path": "models/interior/bed_frame.glb",
+   "kind": "model",
+   "purpose": "old_bed_frame",
+   "source": "https://polyhaven.com/a/old_bed_frame",
+   "size": 2787744,
+   "files": [
+    "models/interior/bed_frame.glb"
+   ],
+   "triangles": 11999
+  },
+  {
+   "path": "models/interior/shelves.glb",
+   "kind": "model",
+   "purpose": "steel_frame_shelves_01",
+   "source": "https://polyhaven.com/a/steel_frame_shelves_01",
+   "size": 248664,
+   "files": [
+    "models/interior/shelves.glb"
+   ],
+   "triangles": 4348
+  },
+  {
+   "path": "models/interior/rollershutter_door.glb",
+   "kind": "model",
+   "purpose": "rollershutter_door",
+   "source": "https://polyhaven.com/a/rollershutter_door",
+   "size": 1635520,
+   "files": [
+    "models/interior/rollershutter_door.glb"
+   ],
+   "triangles": 552
+  },
+  {
+   "path": "models/interior/rollershutter_door_graffiti.glb",
+   "kind": "model",
+   "purpose": "rollershutter_door",
+   "source": "https://polyhaven.com/a/rollershutter_door",
+   "size": 1718212,
+   "files": [
+    "models/interior/rollershutter_door_graffiti.glb"
+   ],
+   "triangles": 552
+  },
+  {
+   "path": "models/nature/tree_fir_young_billboard.png",
+   "kind": "billboard",
+   "purpose": "fir_sapling_medium",
+   "source": "https://polyhaven.com/a/fir_sapling_medium",
+   "size": 560120,
+   "files": [
+    "models/nature/tree_fir_young_billboard.png"
+   ]
+  }
+ ],
+ "audio": [
+  {
+   "path": "audio/explosion.mp3",
+   "purpose": "explosion",
+   "duration": 3.575,
+   "size": 58139
+  },
+  {
+   "path": "audio/hit_confirm.mp3",
+   "purpose": "hit_confirm",
+   "duration": 0.055,
+   "size": 2132
+  },
+  {
+   "path": "audio/impact_dirt_1.mp3",
+   "purpose": "impact_dirt_1",
+   "duration": 0.355,
+   "size": 6730
+  },
+  {
+   "path": "audio/impact_dirt_2.mp3",
+   "purpose": "impact_dirt_2",
+   "duration": 0.341,
+   "size": 6730
+  },
+  {
+   "path": "audio/impact_metal_1.mp3",
+   "purpose": "impact_metal_1",
+   "duration": 0.142,
+   "size": 3386
+  },
+  {
+   "path": "audio/impact_metal_2.mp3",
+   "purpose": "impact_metal_2",
+   "duration": 0.274,
+   "size": 5476
+  },
+  {
+   "path": "audio/impact_wood_1.mp3",
+   "purpose": "impact_wood_1",
+   "duration": 0.194,
+   "size": 4222
+  },
+  {
+   "path": "audio/impact_wood_2.mp3",
+   "purpose": "impact_wood_2",
+   "duration": 0.265,
+   "size": 5476
+  },
+  {
+   "path": "audio/kill_confirm.mp3",
+   "purpose": "kill_confirm",
+   "duration": 0.525,
+   "size": 9656
+  },
+  {
+   "path": "audio/pickup.mp3",
+   "purpose": "pickup",
+   "duration": 0.371,
+   "size": 7148
+  },
+  {
+   "path": "audio/reload_pistol.mp3",
+   "purpose": "reload_pistol",
+   "duration": 1.273,
+   "size": 21358
+  },
+  {
+   "path": "audio/reload_rifle.mp3",
+   "purpose": "reload_rifle",
+   "duration": 1.359,
+   "size": 23030
+  },
+  {
+   "path": "audio/shot_marksman.mp3",
+   "purpose": "shot_marksman",
+   "duration": 1.55,
+   "size": 25956
+  },
+  {
+   "path": "audio/shot_pistol.mp3",
+   "purpose": "shot_pistol",
+   "duration": 1.2,
+   "size": 20105
+  },
+  {
+   "path": "audio/shot_rifle.mp3",
+   "purpose": "shot_rifle",
+   "duration": 0.95,
+   "size": 16343
+  },
+  {
+   "path": "audio/shot_shotgun.mp3",
+   "purpose": "shot_shotgun",
+   "duration": 0.698,
+   "size": 12163
+  },
+  {
+   "path": "audio/shot_smg.mp3",
+   "purpose": "shot_smg",
+   "duration": 0.469,
+   "size": 8402
+  },
+  {
+   "path": "audio/shotgun_pump.mp3",
+   "purpose": "shotgun_pump",
+   "duration": 0.478,
+   "size": 8820
+  },
+  {
+   "path": "audio/shotgun_shell.mp3",
+   "purpose": "shotgun_shell",
+   "duration": 0.395,
+   "size": 7566
+  },
+  {
+   "path": "audio/step_grass_1.mp3",
+   "purpose": "step_grass_1",
+   "duration": 0.431,
+   "size": 7984
+  },
+  {
+   "path": "audio/step_grass_2.mp3",
+   "purpose": "step_grass_2",
+   "duration": 0.395,
+   "size": 7566
+  },
+  {
+   "path": "audio/step_grass_3.mp3",
+   "purpose": "step_grass_3",
+   "duration": 0.317,
+   "size": 6312
+  },
+  {
+   "path": "audio/step_grass_4.mp3",
+   "purpose": "step_grass_4",
+   "duration": 0.326,
+   "size": 6312
+  },
+  {
+   "path": "audio/step_hard_1.mp3",
+   "purpose": "step_hard_1",
+   "duration": 0.354,
+   "size": 6730
+  },
+  {
+   "path": "audio/step_hard_2.mp3",
+   "purpose": "step_hard_2",
+   "duration": 0.345,
+   "size": 6730
+  },
+  {
+   "path": "audio/step_hard_3.mp3",
+   "purpose": "step_hard_3",
+   "duration": 0.325,
+   "size": 6312
+  },
+  {
+   "path": "audio/step_hard_4.mp3",
+   "purpose": "step_hard_4",
+   "duration": 0.311,
+   "size": 5894
+  },
+  {
+   "path": "audio/ui_click.mp3",
+   "purpose": "ui_click",
+   "duration": 0.033,
+   "size": 1714
+  },
+  {
+   "path": "audio/wind_loop.mp3",
+   "purpose": "wind_loop",
+   "duration": 40.0,
+   "size": 641192,
+   "notes": "40 s crossfaded loop; MP3 padding may leave a few ms gap, set loopStart/loopEnd if audible"
+  }
+ ],
+ "textures": [
+  {
+   "id": "aerial_grass_rock",
+   "purpose": "grass",
+   "source": "https://polyhaven.com/a/aerial_grass_rock",
+   "diff": "textures/aerial_grass_rock/diff.jpg",
+   "nor": "textures/aerial_grass_rock/nor.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "brown_mud_leaves_01",
+   "purpose": "dirt/mud",
+   "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+   "diff": "textures/brown_mud_leaves_01/diff.jpg",
+   "nor": "textures/brown_mud_leaves_01/nor.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "rocky_terrain_02",
+   "purpose": "rock",
+   "source": "https://polyhaven.com/a/rocky_terrain_02",
+   "diff": "textures/rocky_terrain_02/diff.jpg",
+   "nor": "textures/rocky_terrain_02/nor.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "coast_sand_01",
+   "purpose": "sand",
+   "source": "https://polyhaven.com/a/coast_sand_01",
+   "diff": "textures/coast_sand_01/diff.jpg",
+   "nor": "textures/coast_sand_01/nor.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "concrete_floor_worn_001",
+   "purpose": "concrete",
+   "source": "https://polyhaven.com/a/concrete_floor_worn_001",
+   "diff": "textures/concrete_floor_worn_001/diff.jpg",
+   "nor": "textures/concrete_floor_worn_001/nor.jpg",
+   "arm": "textures/concrete_floor_worn_001/arm.jpg",
+   "normalConvention": "OpenGL",
+   "size": 382631
+  },
+  {
+   "id": "weathered_brown_planks",
+   "purpose": "wood",
+   "source": "https://polyhaven.com/a/weathered_brown_planks",
+   "diff": "textures/weathered_brown_planks/diff.jpg",
+   "nor": "textures/weathered_brown_planks/nor.jpg",
+   "arm": "textures/weathered_brown_planks/arm.jpg",
+   "normalConvention": "OpenGL",
+   "size": 653513
+  },
+  {
+   "id": "corrugated_iron",
+   "purpose": "metal",
+   "source": "https://polyhaven.com/a/corrugated_iron",
+   "diff": "textures/corrugated_iron/diff.jpg",
+   "nor": "textures/corrugated_iron/nor.jpg",
+   "arm": "textures/corrugated_iron/arm.jpg",
+   "normalConvention": "OpenGL",
+   "size": 1988227
+  },
+  {
+   "id": "brick_wall_001",
+   "purpose": "brick walls",
+   "source": "https://polyhaven.com/a/brick_wall_001",
+   "diff": "textures/brick_wall_001/diff.jpg",
+   "nor": "textures/brick_wall_001/nor.jpg",
+   "arm": "textures/brick_wall_001/arm.jpg",
+   "normalConvention": "OpenGL",
+   "size": 993044
+  },
+  {
+   "id": "forest_ground_04",
+   "purpose": "forest ground 04",
+   "source": "https://polyhaven.com/a/forest_ground_04",
+   "diff": "textures/forest_ground_04/diff.jpg",
+   "nor": "textures/forest_ground_04/nor.jpg",
+   "arm": "textures/forest_ground_04/arm.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "leafy_grass",
+   "purpose": "leafy grass",
+   "source": "https://polyhaven.com/a/leafy_grass",
+   "diff": "textures/leafy_grass/diff.jpg",
+   "nor": "textures/leafy_grass/nor.jpg",
+   "arm": "textures/leafy_grass/arm.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "gravel_road",
+   "purpose": "gravel road",
+   "source": "https://polyhaven.com/a/gravel_road",
+   "diff": "textures/gravel_road/diff.jpg",
+   "nor": "textures/gravel_road/nor.jpg",
+   "arm": "textures/gravel_road/arm.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "painted_plaster_wall",
+   "purpose": "painted plaster wall",
+   "source": "https://polyhaven.com/a/painted_plaster_wall",
+   "diff": "textures/painted_plaster_wall/diff.jpg",
+   "nor": "textures/painted_plaster_wall/nor.jpg",
+   "arm": "textures/painted_plaster_wall/arm.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "red_brick_03",
+   "purpose": "red brick 03",
+   "source": "https://polyhaven.com/a/red_brick_03",
+   "diff": "textures/red_brick_03/diff.jpg",
+   "nor": "textures/red_brick_03/nor.jpg",
+   "arm": "textures/red_brick_03/arm.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "rusty_corrugated_iron",
+   "purpose": "rusty corrugated iron",
+   "source": "https://polyhaven.com/a/rusty_corrugated_iron",
+   "diff": "textures/rusty_corrugated_iron/diff.jpg",
+   "nor": "textures/rusty_corrugated_iron/nor.jpg",
+   "arm": "textures/rusty_corrugated_iron/arm.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "wood_planks_dirt",
+   "purpose": "wood planks dirt",
+   "source": "https://polyhaven.com/a/wood_planks_dirt",
+   "diff": "textures/wood_planks_dirt/diff.jpg",
+   "nor": "textures/wood_planks_dirt/nor.jpg",
+   "arm": "textures/wood_planks_dirt/arm.jpg",
+   "normalConvention": "OpenGL"
+  },
+  {
+   "id": "grey_roof_tiles_02",
+   "purpose": "grey roof tiles 02",
+   "source": "https://polyhaven.com/a/grey_roof_tiles_02",
+   "diff": "textures/grey_roof_tiles_02/diff.jpg",
+   "nor": "textures/grey_roof_tiles_02/nor.jpg",
+   "arm": "textures/grey_roof_tiles_02/arm.jpg",
+   "normalConvention": "OpenGL"
+  }
+ ],
+ "sky": [
+  {
+   "path": "sky/sky_day_1k.hdr",
+   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+   "size": 1435119
+  },
+  {
+   "path": "sky/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+   "size": 5451493
+  }
+ ]
+}
