@@ -32,16 +32,19 @@ export function mitigate(victim, amount, part) {
 }
 
 export function applyDamage(G, victim, attacker, amount, part, from, weapon) {
-  if (!victim.alive || G.over) return 0;
+  // a guest never decides damage: the host does, and says so
+  if (!victim.alive || G.over || G.net?.client) return 0;
   if (part) amount = mitigate(victim, amount, part);
-  if (attacker && victim.isPlayer && attacker !== victim) amount *= G.botDamageScale;
+  const person = c => c.isPlayer || c.human;
+  if (attacker && person(victim) && !person(attacker)) amount *= G.botDamageScale;
   if (victim.isPlayer && G.god) return 0;
-  if (attacker && !attacker.isPlayer && !victim.isPlayer && attacker !== victim) amount *= G.pace();
+  if (attacker && !person(attacker) && !person(victim) && attacker !== victim) amount *= G.pace();
   const dealt = Math.min(victim.hp, amount);
   victim.hp -= dealt;
   if (attacker && attacker !== victim) attacker.damage += dealt;
   victim.lastHurt = G.time;
   if (victim.isPlayer) G.onPlayerHurt(dealt, from);
+  else if (victim.human) G.net?.hurt(victim, dealt, from);
   else if (victim.ai && attacker && attacker !== victim) G.onBotHurt(victim, attacker);
   if (attacker?.isPlayer && victim !== attacker) G.onPlayerHit(part, victim.hp <= 0);
   if (victim.hp <= 0.001) {
@@ -94,8 +97,13 @@ let nextP = 0;
 export const forward = (yaw, pitch, out) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
 const from = new THREE.Vector3(), tip = new THREE.Vector3(), dir = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
 
-function spawn(owner, def, ox, oy, oz, d) {
+/** what one round does at this range to this part of a body, before armour */
+export function hitDamage(def, dist, part) {
+  return def.damage * lerp(1, def.min, clamp((dist - def.near) / (def.far - def.near), 0, 1)) * (part === 'head' ? 2.1 : part === 'limb' ? 0.75 : 1);
+}
+function spawn(owner, def, ox, oy, oz, d, shot = 0, pellet = 0) {
   const p = projectiles[nextP]; nextP = (nextP + 1) % projectiles.length;
+  p.shot = shot; p.pellet = pellet;
   p.active = true; p.x = ox; p.y = oy; p.z = oz; p.owner = owner; p.def = def; p.dist = 0; p.age = 0; p.whizzed = false;
   p.vx = d.x * def.speed; p.vy = d.y * def.speed; p.vz = d.z * def.speed;
   p.mx = from.x; p.my = from.y; p.mz = from.z; // tracer starts at the muzzle and converges onto the true path
@@ -117,17 +125,33 @@ export function shoot(G, c, ox, oy, oz, aim, spread) {
   // the player's own tracer leaves the muzzle as it is seen on screen, and closes on the true path
   const own = c.isPlayer && G.control?.muzzleFrom(G, tip);
   if (seen || own) from.set(tip.x - ox, tip.y - oy, tip.z - oz); else from.set(0, 0, 0);
+  const sid = G.net ? G.net.nextShot() : 0, sent = G.net && [];
   for (let i = 0; i < def.pellets; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * Math.tan(spread * DEG);
     dir.copy(aim).addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize();
-    spawn(c, def, ox, oy, oz, dir);
+    spawn(c, def, ox, oy, oz, dir, sid, i);
+    sent?.push([+dir.x.toFixed(4), +dir.y.toFixed(4), +dir.z.toFixed(4)]);
   }
+  G.net?.shot(c, def, sid, { x: ox, y: oy, z: oz }, sent);
   playSound('shot_' + def.id, c.isPlayer ? undefined : c.pos);
   if (def.perShell && gun.mag > 0) c.pumpAt = G.time + 0.2; // heard as the hand draws the pump back
   if (seen) G.fx.muzzle(tip.x, tip.y, tip.z, false, aim, side);
   else G.fx.muzzle(ox + aim.x * 0.9 + side.x * 0.15, oy + aim.y * 0.9 - 0.12, oz + aim.z * 0.9 + side.z * 0.15, c.isPlayer, aim, side);
   G.noise(c, def.id === 'pistol' || def.id === 'smg' ? 130 : 200);
   return true;
+}
+
+/** A shot fired on another machine: its flash, sound and tracers here. It never does damage by itself. */
+export function remoteShot(G, c, id, o, dirs) {
+  const def = WEAPONS[id];
+  c.lastShot = G.time;
+  const seen = c.model?.muzzleWorld?.(G, c, tip);
+  if (seen) from.set(tip.x - o[0], tip.y - o[1], tip.z - o[2]); else from.set(0, 0, 0);
+  for (const d of dirs.slice(0, def.pellets)) spawn(c, def, o[0], o[1], o[2], dir.set(d[0], d[1], d[2]));
+  playSound('shot_' + def.id, c.pos);
+  side.crossVectors(dir, UP).normalize();
+  if (seen) G.fx.muzzle(tip.x, tip.y, tip.z, false, dir, side);
+  G.noise(c, def.id === 'pistol' || def.id === 'smg' ? 130 : 200);
 }
 
 export function startReload(G, c) {
@@ -191,12 +215,15 @@ export function updateProjectiles(G, dt) {
     const hx = p.x + dx * t, hy = p.y + dy * t, hz = p.z + dz * t;
     if (victim) {
       const d = p.def, dist = p.dist + t;
-      const fall = lerp(1, d.min, clamp((dist - d.near) / (d.far - d.near), 0, 1));
-      const mult = part === 'head' ? 2.1 : part === 'limb' ? 0.75 : 1;
+      const amount = hitDamage(d, dist, part);
       const worn = part === 'head' ? victim.helmet : part === 'torso' ? victim.vest : null;
-      if (G.blood) G.blood.hit(G, victim, part, hx, hy, hz, dx, dy, dz, d.damage * fall * mult, !!worn?.lvl);
+      if (G.blood) G.blood.hit(G, victim, part, hx, hy, hz, dx, dy, dz, amount, !!worn?.lvl);
       else G.fx.hit(hx, hy, hz);
-      applyDamage(G, victim, p.owner, d.damage * fall * mult, part, p.owner.pos, d.name);
+      // someone else's round is only for show; a guest's own is reported to the host, which decides
+      if (!G.net?.ghost(p.owner)) {
+        if (G.net?.client) { G.net.claim(victim, p, part, Math.hypot(victim.pos.x - p.owner.pos.x, victim.pos.y - p.owner.pos.y, victim.pos.z - p.owner.pos.z)); victim.lastHurt = G.time; G.onPlayerHit(part, false); }
+        else applyDamage(G, victim, p.owner, amount, part, p.owner.pos, d.name);
+      }
       p.active = false;
     } else if (t < len) {
       G.fx.impact(hx, hy, hz, hit.nx, hit.ny, hit.nz, hit.kind);
@@ -240,6 +267,7 @@ export function throwGrenade(G, c, ox, oy, oz, vel, fuse) {
   if (!g) return;
   g.active = true; g.owner = c; g.fuse = fuse; g.pos.set(ox, oy, oz); g.vel.copy(vel);
   g.mesh.visible = true; g.mesh.position.copy(g.pos);
+  G.net?.threw(c, g.pos, vel, fuse);
   playSound('throw', c.isPlayer ? undefined : c.pos);
 }
 export function explode(G, x, y, z, owner) {

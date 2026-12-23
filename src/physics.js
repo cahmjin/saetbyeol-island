@@ -1,5 +1,5 @@
 // Capsule-style character movement and ray casting against terrain + colliders.
-import { grid, CN, CELL, CORG, cellIndex } from './world.js';
+import { grid, CN, CELL, CORG, cellIndex, COLLIDERS } from './world.js';
 import { heightAt, HALF } from './terrain.js';
 
 export const STEP = 0.46;
@@ -153,8 +153,12 @@ function rayCollider(c, ox, oy, oz, dx, dy, dz, best) {
 }
 
 /** Distance along a unit ray to the first solid thing, or maxT. Fills `hit` when something was hit. */
+// no ray in this world is longer, so no input can keep the marches below going
+const RAY_MAX = 2000;
 export function raycast(ox, oy, oz, dx, dy, dz, maxT, terrainStep = 1.6) {
-  let best = maxT;
+  if (!(maxT > 0) || !Number.isFinite(ox + oy + oz + dx + dy + dz)) return maxT;
+  const reach = Math.min(maxT, RAY_MAX);
+  let best = reach;
   stamp++;
   let i = Math.floor((ox - CORG) / CELL), j = Math.floor((oz - CORG) / CELL);
   const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1;
@@ -185,10 +189,17 @@ export function raycast(ox, oy, oz, dx, dy, dz, maxT, terrainStep = 1.6) {
     prev = t;
     if (dy > 0 && oy + dy * t > 80) break;
   }
-  return best;
+  return best === reach ? maxT : best;
 }
 
 export function lineOfSight(ax, ay, az, bx, by, bz) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1;
   return raycast(ax, ay, az, dx / d, dy / d, dz / d, d, 3) >= d - 0.05;
+}
+
+/** A fingerprint of the built world, so two machines can tell that they walk the same one. */
+export function COLLIDERS_HASH() {
+  let h = 0x811c9dc5;
+  for (const c of COLLIDERS) for (const v of [c.x, c.z, c.y0, c.y1]) h = Math.imul(h ^ Math.round(v * 20), 0x01000193) >>> 0;
+  return h;
 }

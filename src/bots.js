@@ -41,7 +41,21 @@ export function createBots(scene) {
     c.chuteMesh = makeChute(i);
     return c;
   });
-  return { list, playerChute: makeChute(2), reset: (flight) => list.forEach((c, i) => resetBot(c, i, flight)) };
+  list.forEach((c, i) => { c.botName = c.name; c.slot = i + 1; });
+  /**
+   * Who each of these soldiers is this match. Alone: the 23 bots. In a room: every slot but this machine's own,
+   * humans first (driven from elsewhere), then bots; slots nobody fills are left out of the game.
+   */
+  const assign = (roster, mySlot) => {
+    const slots = [...Array(24).keys()].filter(s => s !== mySlot);
+    list.forEach((c, i) => {
+      const s = slots[i], who = roster?.find(r => r.slot === s);
+      c.id = s; c.inGame = !roster || !!who;
+      c.human = !!who?.human; c.remote = !!who?.human;
+      c.name = c.human ? who.name : NAMES[(s + 22) % 23];
+    });
+  };
+  return { list, playerChute: makeChute(2), assign, reset: (flight) => list.forEach((c, i) => resetBot(c, i, flight)) };
 }
 
 function resetBot(c, i, flight) {
@@ -204,7 +218,7 @@ function climbStep(G, c, dt, want) {
       if (c.grounded) c.vel.y = 4.6;
       if (cl.stuck > 2 || cl.age > 45 && cl.phase === 'up' || cl.age > 90) {
         if (cl.phase === 'up') { ai.ignore.add(cl.item); ai.lootItem = null; descend(c); }
-        else if (Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) > 25) { c.pos.set(cl.route[cl.route.length - 1].x, cl.b.base + 0.05, cl.route[cl.route.length - 1].z); ai.climb = null; }
+        else if (toHumans(G, c.pos) > 25) { c.pos.set(cl.route[cl.route.length - 1].x, cl.b.base + 0.05, cl.route[cl.route.length - 1].z); ai.climb = null; }
         else cl.stuck = 0;
       }
     }
@@ -248,7 +262,7 @@ function perceive(G, c, dt) {
 
 export function botHear(G, source, range) {
   for (const c of G.bots.list) {
-    if (c === source || !c.alive || c.air || c.ai.far) continue;
+    if (c === source || !c.alive || c.air || c.ai.far || c.remote) continue;
     const d = Math.hypot(c.pos.x - source.pos.x, c.pos.z - source.pos.z);
     if (d > range || c.ai.visible) continue;
     const fuzz = d * 0.07;
@@ -474,7 +488,7 @@ function move(G, c, dt) {
       if (ai.stuck > 1 && c.grounded) c.vel.y = 5;
       if (ai.stuck > 3) { if (ai.lootItem) { ai.ignore.add(ai.lootItem); ai.lootItem = null; } ai.wander = null; ai.rotate = null; ai.heard = null; stop(ai); }
       // last resort, only when the player cannot be watching
-      if (ai.stuck > 6 && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) > 40) {
+      if (ai.stuck > 6 && toHumans(G, c.pos) > 40) {
         const f = nearestFree(c.pos.x + rand(-4, 4), c.pos.z + rand(-4, 4), 8);
         if (f) { c.pos.set(f.x, heightAt(f.x, f.z), f.z); ai.stuck = 0; }
       }
@@ -591,19 +605,27 @@ function offRoof(G, c, dt) {
   r.t += dt;
   // against a chimney or a parapet: try another way, hopping
   if (r.t > 0.5 && Math.hypot(c.pos.x - x, c.pos.z - z) < dt * 0.8) { r.a += 1.6 + Math.random(); r.t = 0; if (c.grounded) c.vel.y = 4.6; }
-  if (r.t > 8 && Math.hypot(c.pos.x - G.player.pos.x, c.pos.z - G.player.pos.z) > 40) { const f = nearestFree(c.pos.x, c.pos.z, 10); if (f) c.pos.set(f.x, heightAt(f.x, f.z), f.z); r.t = 0; }
+  if (r.t > 8 && toHumans(G, c.pos) > 40) { const f = nearestFree(c.pos.x, c.pos.z, 10); if (f) c.pos.set(f.x, heightAt(f.x, f.z), f.z); r.t = 0; }
   return true;
+}
+
+/** flat distance to the closest living human */
+function toHumans(G, p) {
+  let d = Infinity;
+  for (const h of G.chars) if (h.alive && (h.isPlayer || h.human)) d = Math.min(d, Math.hypot(p.x - h.pos.x, p.z - h.pos.z));
+  // alone, the distance is to the player even once it is down
+  return G.net ? d : Math.hypot(p.x - G.player.pos.x, p.z - G.player.pos.z);
 }
 
 export function updateBots(G, dt) {
   pathBudget = 3;
-  const list = G.bots.list, p = G.player;
+  const list = G.bots.list;
   for (let i = 0; i < list.length; i++) {
     const c = list[i], ai = c.ai;
-    if (!c.alive) continue;
+    if (!c.alive || c.remote) continue;
     if (c.air) { drop(G, c); continue; }
-    const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z);
-    if (!ai.far && d > FAR && !(ai.target === p)) { ai.far = true; ai.target = null; ai.visible = false; ai.climb = null; stop(ai); c.healT = c.reloadT = 0; c.crouch = false; }
+    const d = toHumans(G, c.pos);
+    if (!ai.far && d > FAR && !(ai.target?.isPlayer || ai.target?.human)) { ai.far = true; ai.target = null; ai.visible = false; ai.climb = null; stop(ai); c.healT = c.reloadT = 0; c.crouch = false; }
     else if (ai.far && d < NEAR) {
       ai.far = false; ai.foe = null; stop(ai); ai.rotate = null;
       const f = nearestFree(c.pos.x, c.pos.z, 10);

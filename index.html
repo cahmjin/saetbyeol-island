@@ -111,6 +111,25 @@ h2{font-size:38px;font-weight:900;letter-spacing:.1em}
 #loading .bar{width:240px;height:6px;margin:10px auto 0}
 .credit{font-size:11px;opacity:.65;margin-top:8px}
 #err{display:none;color:#ffb39a;top:56%;padding:0 20px}
+#netBox{margin-top:-4px}
+#netBox input,#lobby input{width:130px;padding:6px 8px;font:inherit;color:#f2ecd8;background:rgba(10,11,8,.6);border:1px solid rgba(242,236,216,.35);border-radius:4px}
+#netBox #code{width:84px;text-transform:uppercase}
+#pause.entering #pauseGo{font-size:30px;font-weight:800;color:#1d1b12;background:#d8c583;padding:14px 56px;border-radius:4px;text-shadow:none}
+#netBox button,#cancelBtn,#lobby button,#quitRoom{font:inherit;font-weight:700;color:#f2ecd8;background:rgba(22,23,17,.8);border:1px solid rgba(242,236,216,.45);border-radius:4px;padding:6px 14px;cursor:pointer}
+#lobby button.go{background:#d8c583;color:#1d1b12;border:0;font-size:19px;padding:10px 54px}
+#lobby button:disabled{opacity:.4;cursor:default}
+#netMsg,#lobbyMsg{font-size:13px;color:#ffb39a;min-height:18px}
+#lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;background:rgba(16,17,12,.82);text-shadow:0 2px 12px rgba(0,0,0,.85);padding:16px}
+#roomCode{letter-spacing:.35em;color:#d8c583}
+#lobby #link{width:340px}
+#roster{display:flex;flex-direction:column;gap:3px;min-width:300px;font-size:14px}
+#roster div{display:flex;justify-content:space-between;gap:24px;background:rgba(22,23,17,.8);padding:4px 14px}
+#count,#waitText{font-size:13px;opacity:.85}
+#tags div{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:700;white-space:nowrap;color:#cfe6ff}
+#standings{max-height:26vh;overflow:auto;font-size:13px;min-width:360px}
+#standings div{display:grid;grid-template-columns:44px 1fr 70px 80px;gap:8px;text-align:left;padding:1px 10px}
+#standings div.human{color:#cfe6ff}
+#standings div.me{color:#ffd36a;font-weight:700}
 @media (max-width:1100px){#compass{transform:scale(.66)}#vitals{left:14px;margin:0;width:270px}.keys{grid-template-columns:repeat(2,auto)}}
 </style>
 <script type="importmap">
@@ -137,6 +156,7 @@ h2{font-size:38px;font-weight:900;letter-spacing:.1em}
   <div id="airInfo"></div>
   <div id="progress" class="off"><div class="bar"><i id="progressFill"></i></div><span id="progressText"></span></div>
   <div id="feed"></div>
+  <div id="tags"></div>
   <div id="mapBox"><canvas id="minimap" width="220" height="220"></canvas>
     <div id="counts"><div>생존<b id="alive">24</b></div><div>처치<b id="kills">0</b></div></div></div>
   <div id="vitals">
@@ -155,7 +175,15 @@ h2{font-size:38px;font-weight:900;letter-spacing:.1em}
   <div class="sub">24인 생존전 · 혼자서 봇 23명과</div>
   <h1>샛별섬 생존전</h1>
   <div id="bestLine"></div>
-  <div class="go">클릭해서 시작</div>
+  <div class="go">혼자 하기</div>
+  <div id="netBox" class="panel">
+    <input id="nick" maxlength="12" autocomplete="off" aria-label="닉네임">
+    <button id="hostBtn" type="button">방 만들기</button>
+    <input id="code" maxlength="5" autocomplete="off" placeholder="방 코드" aria-label="방 코드">
+    <button id="joinBtn" type="button">방 참가</button>
+  </div>
+  <div id="netMsg"></div>
+  <button id="cancelBtn" type="button" class="off">취소</button>
   <div class="keys">
     <span><b>W A S D</b>이동</span><span><b>SHIFT</b>전력 질주</span><span><b>C</b>앉기</span>
     <span><b>SPACE</b>점프 · 강하</span><span><b>좌클릭</b>발사</span><span><b>우클릭</b>정조준</span>
@@ -165,11 +193,24 @@ h2{font-size:38px;font-weight:900;letter-spacing:.1em}
   </div>
   <div class="credit">Fps Rig AKM by J-Toastie [CC-BY 3.0] via Poly Pizza (https://poly.pizza/m/U6l6wjxFhC)</div>
 </div>
+<div id="lobby" class="layer off">
+  <div class="sub">방 코드</div>
+  <h2 id="roomCode"></h2>
+  <div class="panel"><input id="link" readonly aria-label="초대 링크"><button id="copyBtn" type="button">링크 복사</button></div>
+  <div id="count"></div>
+  <div id="roster"></div>
+  <button id="fillBtn" type="button">빈자리 봇 채우기: 켬</button>
+  <button id="startBtn" type="button" class="go">시작</button>
+  <div id="waitText"></div>
+  <div id="lobbyMsg"></div>
+  <button id="leaveBtn" type="button">나가기</button>
+</div>
 <div id="pause" class="layer off">
-  <h2>일시정지</h2>
+  <h2 id="pauseTitle">일시정지</h2>
   <div class="panel">마우스 감도<input id="sens" type="range" min="0.2" max="3" step="0.05"><span id="sensVal"></span></div>
   <div class="panel">혈흔 효과<button id="blood" type="button">켬</button></div>
-  <div class="go">클릭해서 계속</div>
+  <div class="go" id="pauseGo">클릭해서 계속</div>
+  <button id="quitRoom" type="button" class="off">방 나가기</button>
   <div id="lockMsg"></div>
 </div>
 <div id="over" class="layer off">
@@ -181,7 +222,8 @@ h2{font-size:38px;font-weight:900;letter-spacing:.1em}
     <div><span>입힌 피해</span><b id="stDamage">0</b></div>
     <div><span>생존 시간</span><b id="stTime">0:00</b></div>
   </div>
-  <div class="go">클릭해서 다시 시작</div>
+  <div id="standings" class="off"></div>
+  <div class="go" id="overGo">클릭해서 다시 시작</div>
 </div>
 <div id="loading"><span id="loadText">에셋을 내려받는 중</span><div class="bar"><i id="loadFill"></i></div></div>
 <div id="err">게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</div>

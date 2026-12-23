@@ -167,6 +167,7 @@ export function createPlayerControl(scene) {
     interact(G) {
       const c = G.player, it = P.findTarget(c);
       if (!it) return;
+      if (loot.hooks.request) { it.asked = 0; loot.hooks.request(it); return; }
       if (it.type === 'weapon') { loot.takeWeapon(c, it); loot.removeItem(it); } else loot.lootBox(c, it, true);
       playSound('pickup');
     },
@@ -185,7 +186,7 @@ export function createPlayerControl(scene) {
       if (c.crouch !== P.wasCrouch) feel.crouched(P.wasCrouch = c.crouch);
 
       tickGun(G, c, dt);
-      if (tickHeal(c, dt)) playSound('heal');
+      if (tickHeal(c, dt)) { playSound('heal'); G.net?.healed(c); }
       const gun = gunOf(c);
       // a bolt gun comes off the eye to be worked, once the shot has been seen, and goes back after
       const working = gun?.def.bolt && gun.boltT > 0 && gun.boltT < gun.def.interval - 0.16;
@@ -238,7 +239,12 @@ export function createPlayerControl(scene) {
 
       if (P.cooking >= 0) {
         P.cooking += dt;
-        if (P.cooking >= FUSE) { P.cooking = -1; arc.visible = false; c.grenades--; explode(G, c.pos.x, c.pos.y + 1.2, c.pos.z, c); }
+        if (P.cooking >= FUSE) {
+          P.cooking = -1; arc.visible = false; c.grenades--;
+          // held too long: a guest hands the host a grenade at its feet with no fuse left
+          if (G.net?.client) throwGrenade(G, c, c.pos.x, c.pos.y + 1.2, c.pos.z, vel.set(0, 0, 0), 0.02);
+          else explode(G, c.pos.x, c.pos.y + 1.2, c.pos.z, c);
+        }
         else {
           forward(c.yaw, 0, aim);
           pos.set(c.pos.x + aim.x * 0.3, c.pos.y + eyeHeight(c), c.pos.z + aim.z * 0.3); throwVelocity(c.yaw, c.pitch, vel);

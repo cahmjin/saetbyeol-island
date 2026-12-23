@@ -86,8 +86,11 @@ function visualFor(it) {
   return g;
 }
 
+/** multiplayer: the host is told of every change; a guest asks instead of taking, and never drops things itself */
+export const hooks = { added: null, removed: null, changed: null, request: null, mirror: false };
+let nextId = 1;
 export function addItem(data) {
-  const it = { n: 1, active: true, claimed: null, upper: false, ...data };
+  const it = { n: 1, active: true, claimed: null, upper: false, nid: nextId++, ...data };
   it.mesh = visualFor(it);
   it.mesh.position.set(it.x, it.y, it.z);
   it.mesh.rotation.y = Math.random() * 6.28;
@@ -96,7 +99,31 @@ export function addItem(data) {
   const k = key(it.x, it.z);
   if (!buckets.has(k)) buckets.set(k, []);
   buckets.get(k).push(it);
+  if (hooks.added) queueMicrotask(() => it.active && hooks.added?.(it)); // once it has been laid down as it will lie
   return it;
+}
+/** an item as the host described it */
+export function addRemote(data) {
+  const { q, ...rest } = data, it = addItem(rest);
+  if (q) it.mesh.quaternion.fromArray(q);
+  return it;
+}
+export function loadItems(group, list) {
+  clear(group);
+  for (const d of list) addRemote(d);
+}
+function clear(group) {
+  if (root) { for (const it of items.slice()) removeItem(it); } else { root = new THREE.Group(); group.add(root); }
+}
+/** give a character what one item holds, as picking it up would (the item is a copy, not one on the ground) */
+export function apply(c, item, slot) {
+  const it = { n: 1, ...item, contents: item.contents?.map(i => ({ ...i })), active: false };
+  const was = hooks.mirror;
+  hooks.mirror = true;
+  if (it.type === 'weapon') takeWeapon(c, it, slot);
+  else if (it.type === 'box') lootBox(c, it, true, slot);
+  else autoTake(c, it);
+  hooks.mirror = was;
 }
 export function removeItem(it) {
   if (!it.active) return;
@@ -105,6 +132,7 @@ export function removeItem(it) {
   const b = buckets.get(key(it.x, it.z));
   b.splice(b.indexOf(it), 1);
   items.splice(items.indexOf(it), 1);
+  hooks.removed?.(it);
 }
 export function nearby(x, z, r, fn) {
   for (let i = Math.floor((x - r) / BUCKET); i <= Math.floor((x + r) / BUCKET); i++)
@@ -129,7 +157,7 @@ const WEIGHTS = [
 const BOXES = { light: 30, medium: 30, heavy: 10, shell: 10 };
 
 export function spawnLoot(group) {
-  if (root) { for (const it of items.slice()) removeItem(it); } else { root = new THREE.Group(); group.add(root); }
+  clear(group);
   for (const s of LOOT_SPOTS) {
     const tier = Math.max(0, Math.min(2, s.tier - 1));
     const at = (dx, dz, o) => addItem({ ...o, x: s.x + dx, y: s.y, z: s.z + dz, upper: s.upper, b: s.b });
@@ -158,9 +186,10 @@ const better = (cur, it) => it.lvl > cur.lvl || (it.lvl === cur.lvl && it.dur > 
 export function autoTake(c, it) {
   if (it.type === 'ammo') {
     // the player's reserve has no limit; bots keep theirs
-    const n = c.isPlayer ? it.n : Math.min(it.n, AMMO_CAP[it.id] - c.ammo[it.id]);
+    const n = c.isPlayer || c.human ? it.n : Math.min(it.n, AMMO_CAP[it.id] - c.ammo[it.id]);
     if (n <= 0) return false;
     c.ammo[it.id] += n; it.n -= n;
+    if (it.n > 0 && it.active) hooks.changed?.(it);
     if (c.isPlayer) (c.got ||= {})[it.id] = (c.got[it.id] || 0) + n; // announced by the player controller
     return it.n <= 0;
   }
@@ -168,7 +197,9 @@ export function autoTake(c, it) {
     const field = it.type === 'bandage' ? 'bandages' : it.type === 'medkit' ? 'medkits' : 'grenades';
     const n = Math.min(it.n, { bandage: 10, medkit: 3, grenade: 4 }[it.type] - c[field]);
     if (n <= 0) return false;
-    c[field] += n; it.n -= n; return it.n <= 0;
+    c[field] += n; it.n -= n;
+    if (it.n > 0 && it.active) hooks.changed?.(it);
+    return it.n <= 0;
   }
   if (it.type === 'helmet' || it.type === 'vest') {
     if (!better(c[it.type], it)) return false;
@@ -181,19 +212,27 @@ export function autoTake(c, it) {
   return false;
 }
 /** Put a weapon item into the right slot, dropping whatever was there. */
-export function takeWeapon(c, it) {
+export function takeWeapon(c, it, into) {
   let slot = 2;
-  if (it.id !== 'pistol') slot = !c.slots[0] ? 0 : !c.slots[1] ? 1 : c.cur < 2 ? c.cur : 0;
+  if (it.id !== 'pistol') slot = into === 0 || into === 1 ? into : !c.slots[0] ? 0 : !c.slots[1] ? 1 : c.cur < 2 ? c.cur : 0;
   const old = c.slots[slot];
   c.slots[slot] = makeGun(it.id, it.mag);
   c.cur = slot; c.reloadT = 0; c.cooldown = 0.35;
-  if (old) addItem({ type: 'weapon', id: old.def.id, mag: old.mag, x: c.pos.x + Math.random() - 0.5, y: c.pos.y, z: c.pos.z + Math.random() - 0.5 });
+  if (old && !hooks.mirror) addItem({ type: 'weapon', id: old.def.id, mag: old.mag, x: c.pos.x + Math.random() - 0.5, y: c.pos.y, z: c.pos.z + Math.random() - 0.5 });
+  return slot;
 }
 
 export function walkOver(c) {
   nearby(c.pos.x, c.pos.z, 1.3, it => {
     if (it.type === 'weapon' || it.type === 'box' || Math.abs(it.y - c.pos.y) > 1.2) return;
     const before = it.n;
+    if (hooks.request && c.isPlayer) {
+      // a guest only asks, and only for what it could use
+      const probe = { ...c, ammo: { ...c.ammo }, got: null };
+      const copy = { ...it, active: false };
+      if (autoTake(probe, copy) || copy.n !== it.n) hooks.request(it);
+      return;
+    }
     const used = autoTake(c, it);
     if ((used || it.n !== before) && c.isPlayer) playSound('pickup');
     if (used) removeItem(it);
@@ -270,20 +309,22 @@ function blocked(x, y, z) {
   return false;
 }
 /** Take from a box: all passive supplies, plus one weapon if asked. */
-export function lootBox(c, box, withWeapon = true) {
+export function lootBox(c, box, withWeapon = true, into) {
+  let slot;
   const rank = id => ({ sniper: 6, dmr: 5, ar: 4, smg: 3, shotgun: 2, pistol: 1 })[id];
   if (withWeapon) {
     const guns = box.contents.filter(i => i.type === 'weapon' && !c.slots.some(g => g && g.def.id === i.id)).sort((a, b) => rank(b.id) - rank(a.id));
     if (guns[0]) {
       const before = items.length;
-      takeWeapon(c, guns[0]);
+      slot = takeWeapon(c, guns[0], into);
       box.contents.splice(box.contents.indexOf(guns[0]), 1);
       // a swapped-out weapon goes back into the box rather than onto the ground
-      if (items.length > before) { const d = items[items.length - 1]; box.contents.push({ type: 'weapon', id: d.id, mag: d.mag }); removeItem(d); }
+      if (items.length > before && !hooks.mirror) { const d = items[items.length - 1]; box.contents.push({ type: 'weapon', id: d.id, mag: d.mag }); removeItem(d); }
     }
   }
   for (let i = box.contents.length - 1; i >= 0; i--) if (box.contents[i].type !== 'weapon' && autoTake(c, box.contents[i])) box.contents.splice(i, 1);
-  if (!box.contents.length) removeItem(box);
+  if (!box.contents.length) removeItem(box); else if (box.active) hooks.changed?.(box);
+  return slot;
 }
 
 export function updateItemVisibility(x, z) {

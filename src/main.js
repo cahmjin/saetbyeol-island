@@ -5,6 +5,7 @@ import { preload, getTerrainMaterials, getSky, playSound, getCharacter, failed, 
 import { unlockAudio, suspendAudio, setListener, startWind, whiz, inspectSounds } from './audio.js';
 import { buildTerrain, heightAt, LOCATIONS } from './terrain.js';
 import { buildWorld, BUILDINGS } from './world.js';
+import { raycast } from './physics.js';
 import { createCombatant, resetCombatant } from './character.js';
 import { projectiles, grenades, initGrenades, updateProjectiles, updateGrenades, applyDamage, makeGun, forward, shoot, gunOf, WEAPONS } from './combat.js';
 import { createFx } from './fx.js';
@@ -18,7 +19,9 @@ import { createBlobs } from './blobs.js';
 import { createPlane } from './plane.js';
 import { createBlood } from './blood.js';
 import { dressSea } from './sea.js';
-import { clamp, rand } from './util.js';
+import { clamp, rand, rng } from './util.js';
+import { createNet } from './netgame.js';
+import { createLobby } from './lobby.js';
 
 const $ = id => document.getElementById(id);
 const show = (id, on) => $(id).classList.toggle('off', !on);
@@ -120,12 +123,13 @@ async function boot() {
       if (p.y > heightAt(p.x, p.z) + 0.12) return 'step_hard';
       return BUILDINGS.some(b => Math.hypot(b.x - p.x, b.z - p.z) < Math.min(b.w, b.d) / 2) ? 'step_hard' : 'step_grass';
     },
+    net: null, menu: false, watch: null,
     onLanded: () => { G.toast('착지했습니다. 건물 안에서 장비를 찾으세요'); },
     toast: msg => hud.toast(msg),
     kill(victim, attacker, weapon, part) {
       victim.alive = false; victim.diedAt = G.time; victim.survived = G.matchTime;
       victim.rank = G.alive; G.alive--;
-      loot.dropBox(victim);
+      if (!G.net?.client) loot.dropBox(victim);
       victim.air = victim.chute = false;
       blood.death(victim);
       const by = attacker && attacker !== victim ? attacker : null;
@@ -133,34 +137,57 @@ async function boot() {
       hud.feed(by ? `${by.name}  ▸  ${victim.name}  (${weapon}${part === 'head' ? ' · 헤드샷' : ''})` : `${victim.name}  탈락  (${weapon || '사고'})`, by === player || victim === player);
       G.history.push({ t: +G.matchTime.toFixed(1), alive: G.alive, victim: victim.name, by: by?.name || weapon });
       if (by === player) G.toast(`${victim.name} 처치`);
+      if (G.net) {
+        G.net.killed(victim, by, weapon, part);
+        if (victim === player) { control.lmb = control.rmb = false; hud.toggleInventory(false); G.toast('탈락했습니다. 클릭하면 다른 생존자를 봅니다'); }
+        return;
+      }
       if (victim === player) G.overT = 2.2;
       else if (G.alive === 1 && player.alive && !G.spectating) G.overT = 1.5;
       if (G.alive <= 1) G.winner = G.chars.find(c => c.alive && !(G.spectating && c === player))?.name;
     },
   };
 
-  function newMatch({ skipDrop = false } = {}) {
-    const a = rand(0, Math.PI * 2), off = rand(-90, 90), R = 300;
+  function newMatch({ skipDrop = false, net: room = null } = {}) {
+    // in a room the flight path comes from the host's seed, so every machine flies the same one
+    const roll = room ? rng(room.seed) : null;
+    const a = roll ? roll() * Math.PI * 2 : rand(0, Math.PI * 2), off = roll ? roll() * 180 - 90 : rand(-90, 90), R = 300;
     const nx = -Math.sin(a) * off, nz = Math.cos(a) * off;
     G.flight = { x0: nx - Math.cos(a) * R, z0: nz - Math.sin(a) * R, x1: nx + Math.cos(a) * R, z1: nz + Math.sin(a) * R, y: 190, duration: 14 };
     Object.assign(G, { state: 'plane', paused: false, over: false, time: 0, matchTime: 0, alive: 24, overT: 0, winner: null, god: false, spectating: false });
-    G.history = []; G.climbs = G.stairStuck = 0;
+    G.history = []; G.climbs = G.stairStuck = 0; G.menu = false; G.watch = null;
+    player.id = room ? room.slot : 0; player.name = room ? room.roster.find(r => r.slot === room.slot).name : '나'; player.inGame = true;
+    bots.assign(room?.roster, player.id);
     for (const p of projectiles) p.active = false;
     for (const g of grenades) { g.active = false; g.mesh.visible = false; }
     resetCombatant(player); player.air = true; player.pos.set(G.flight.x0, G.flight.y, G.flight.z0);
     player.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); player.pitch = -0.35;
     control.reset(); control.eye = 1.62; hud.reset(); fx.clear(); blood.clear(); zone.reset();
-    loot.spawnLoot(scene);
+    if (room?.client) loot.loadItems(scene, room.loot); else loot.spawnLoot(scene);
     bots.reset(G.flight);
+    if (room) {
+      G.alive = room.roster.length;
+      for (const c of bots.list) {
+        if (!c.inGame) { c.alive = false; c.diedAt = -1e9; c.pos.set(0, -500, 0); c.air = false; }
+        else if (c.remote || room.client) { c.ai.jumpT = 1e9; c.pos.set(G.flight.x0, G.flight.y, G.flight.z0); c.remote = true; }
+      }
+    }
     plane.visible = true;
     for (const id of ['title', 'over', 'pause']) show(id, false);
     show('hud', true);
+    lobby.standings(null);
+    for (const id of ['lobby']) show(id, false);
     if (skipDrop) {
-      for (const c of bots.list) { c.ai.jumpT = -100; c.ai.airT = 1; }
+      for (const c of bots.list) if (!c.remote) { c.ai.jumpT = -100; c.ai.airT = 1; }
       jump();
       const v = LOCATIONS[1];
-      player.pos.set(v.x, heightAt(v.x, v.z), v.z); player.air = false; player.pitch = 0; player.grounded = true;
+      // in a room, side by side
+      const dx = room ? (room.slot % 3 - 1) * 2.5 : 0, dz = room ? Math.floor(room.slot / 3) * 2.5 : 0;
+      player.pos.set(v.x + dx, heightAt(v.x + dx, v.z + dz), v.z + dz); player.air = false; player.pitch = 0; player.grounded = true;
     }
+    G.entering = !!room?.client;
+    if (G.entering) pause();
+    if (room) requestLock();
   }
   function jump() {
     if (G.state !== 'plane') return;
@@ -170,7 +197,8 @@ async function boot() {
 
   function sim(dt) {
     if (G.state !== 'plane' && G.state !== 'play') return;
-    G.time += dt; G.matchTime += dt; G.frame++;
+    const guest = !!G.net?.client;
+    G.time += dt; G.matchTime = guest ? G.net.matchTime() : G.matchTime + dt; G.frame++;
     const f = G.flight;
     const k = G.matchTime / f.duration;
     plane.position.set(f.x0 + (f.x1 - f.x0) * k, f.y + 3, f.z0 + (f.z1 - f.z0) * k);
@@ -180,10 +208,12 @@ async function boot() {
       player.pos.set(plane.position.x, f.y, plane.position.z);
       if (k >= 0.93) jump();
     } else control.update(G, dt);
-    updateBots(G, dt);
+    G.net?.apply(dt);
+    if (!guest) updateBots(G, dt);
     updateProjectiles(G, dt);
     updateGrenades(G, dt);
-    zone.update(G, dt);
+    if (!guest) zone.update(G, dt);
+    G.net?.check(dt);
     if (G.overT > 0 && (G.overT -= dt) <= 0) finish();
   }
 
@@ -195,6 +225,7 @@ async function boot() {
     const record = !best || rank < best.rank || (rank === best.rank && player.kills > best.kills);
     const next = { rank: Math.min(rank, best?.rank ?? 99), kills: Math.max(player.kills, best?.kills ?? 0), damage: Math.max(Math.round(player.damage), best?.damage ?? 0), wins: (best?.wins ?? 0) + (won ? 1 : 0) };
     store.set('best', next);
+    $('overGo').textContent = '클릭해서 다시 시작';
     $('overTitle').textContent = won ? '최후의 1인' : '탈락';
     $('overRank').textContent = `#${rank} / 24`;
     $('stKills').textContent = player.kills;
@@ -207,6 +238,52 @@ async function boot() {
     try { document.exitPointerLock?.(); } catch {}
   }
 
+  // ---------------------------------------------------------------- multiplayer screens
+  /** which of the title-side screens is up: 'title' or 'lobby' */
+  function screen(name) {
+    G.state = 'title'; G.paused = false; G.menu = false;
+    for (const id of ['title', 'lobby', 'over', 'pause', 'hud']) show(id, id === name);
+    plane.visible = false;
+    try { document.exitPointerLock?.(); } catch {}
+  }
+  const net = createNet({
+    G, newMatch: opts => newMatch(opts),
+    finishNet(list, me) {
+      G.state = 'over'; G.over = true; G.menu = false;
+      const mine = list.find(p => p.slot === me);
+      $('overTitle').textContent = mine?.rank === 1 ? '최후의 1인' : '경기 종료';
+      $('overRank').textContent = mine ? `#${mine.rank} / ${list.length}` : '';
+      $('stKills').textContent = mine?.k ?? 0;
+      $('stDamage').textContent = mine?.d ?? 0;
+      $('stTime').textContent = mine ? `${Math.floor(mine.time / 60)}:${String(mine.time % 60).padStart(2, '0')}` : '-';
+      $('record').textContent = '';
+      $('overGo').textContent = '클릭해서 대기실로';
+      lobby.standings(list, me); lobby.nameTags(camera, false);
+      hud.toggleMap(false); hud.toggleInventory(false);
+      show('hud', false); show('pause', false); show('over', true);
+      control.lmb = control.rmb = false;
+      try { document.exitPointerLock?.(); } catch {}
+    },
+    toTitle(message) { screen('title'); lobby.standings(null); lobby.nameTags(camera, false); lobby.message(message); G.over = false; },
+    lobbyChanged() { lobby.refresh(); },
+    showLobby() { screen('lobby'); lobby.showRoom(); },
+  });
+  const lobby = createLobby({ G, net, store, show: id => screen(id), audio: () => { unlockAudio(); playSound('ui_click'); } });
+
+  /** a fallen player's camera, behind someone still standing */
+  function watch(dt) {
+    const living = bots.list.filter(c => c.alive && !(c.air && G.matchTime < c.ai.jumpT));
+    if (!G.watch?.alive || !living.includes(G.watch)) G.watch = living.find(c => c.human) || living[0] || null;
+    const c = G.watch;
+    if (!c) return;
+    const dx = Math.sin(c.yaw), dz = Math.cos(c.yaw), y = c.pos.y + 1.7;
+    const back = Math.max(0.6, Math.min(4.2, raycast(c.pos.x, y, c.pos.z, dx * 0.96, 0.28, dz * 0.96, 4.4) - 0.3));
+    camera.position.set(c.pos.x + dx * 0.96 * back, y + 0.28 * back, c.pos.z + dz * 0.96 * back);
+    camera.rotation.set(-0.24, c.yaw, 0);
+    if (camera.fov !== 75) { camera.fov = 75; camera.updateProjectionMatrix(); }
+    player.pos.copy(c.pos); // the map, zone line and sound follow who is being watched
+  }
+
   // ---------------------------------------------------------------- rendering
   const camPos = new THREE.Vector3(), fwd = new THREE.Vector3();
   let shownScope = false;
@@ -215,13 +292,15 @@ async function boot() {
       const t = performance.now() * 0.00003, v = LOCATIONS[1];
       camera.position.set(v.x + Math.cos(t) * 120, v.h + 46, v.z + Math.sin(t) * 120);
       camera.lookAt(v.x, v.h + 6, v.z);
-    } else if (G.state === 'plane') {
+    } else if (G.net && !player.alive && (G.state === 'play' || G.state === 'plane')) watch(dt);
+    else if (G.state === 'plane') {
       forward(player.yaw, player.pitch, fwd);
       camera.position.copy(plane.position).addScaledVector(fwd, -34); camera.position.y += 6;
       camera.rotation.set(player.pitch, player.yaw, 0);
       if (camera.fov !== 75) { camera.fov = 75; camera.updateProjectionMatrix(); }
     } else control.camera(G, camera, dt);
     camPos.copy(camera.position);
+    if (G.net && (G.state === 'play' || G.state === 'plane')) { camera.updateMatrixWorld(); lobby.nameTags(camera, true); }
     bots.playerChute.visible = player.alive && player.chute && G.state === 'play';
     if (bots.playerChute.visible) {
       // the canopy swings with the body under it
@@ -256,18 +335,25 @@ async function boot() {
     post.render();
     if (G.state === 'play') { renderer.clearDepth(); renderer.render(control.vm, control.vmCam); }
     if (G.state === 'play' || G.state === 'plane') hud.update(G, dt);
+    if (G.net && !player.alive && G.watch && G.state !== 'over') $('airInfo').textContent = `관전 중: ${G.watch.name} · 클릭해서 다음`;
   }
 
   // ---------------------------------------------------------------- input, pause, resolution
-  const wantsInput = () => (G.state === 'plane' || G.state === 'play') && !G.paused;
+  const wantsInput = () => (G.state === 'plane' || G.state === 'play') && !G.paused && !G.menu;
   function pause(msg = '') {
     if (G.state !== 'plane' && G.state !== 'play' || G.testing) return;
-    G.paused = true; $('lockMsg').textContent = msg;
+    // in a room nothing can be stopped: the menu only takes the controls away
+    if (G.net) G.menu = true; else G.paused = true;
+    $('lockMsg').textContent = G.entering ? '' : msg;
     control.lmb = control.rmb = false; control.cooking = -1; control.ads = 0; control.scopeK = 0;
     for (const k in control.keys) control.keys[k] = false;
-    show('pause', true); suspendAudio();
+    show('pause', true); if (!G.net) suspendAudio();
+    show('quitRoom', !!G.net);
+    $('pauseTitle').textContent = G.entering ? '경기 시작' : G.net ? '메뉴' : '일시정지';
+    $('pauseGo').textContent = G.entering ? '클릭해서 참전' : G.net ? '클릭해서 조작' : '클릭해서 계속';
+    $('pause').classList.toggle('entering', !!G.entering);
   }
-  function resume() { G.paused = false; show('pause', false); }
+  function resume() { G.paused = G.menu = G.entering = false; show('pause', false); }
   function requestLock() {
     const refused = () => { pause('마우스를 잠글 수 없습니다. 화면을 다시 클릭해 주세요.'); };
     try {
@@ -282,8 +368,13 @@ async function boot() {
     if (restart) newMatch();
     requestLock();
   }
-  $('title').addEventListener('click', () => begin(true));
-  $('over').addEventListener('click', () => begin(true));
+  $('title').addEventListener('click', () => {
+    if (net.role === 'client' && !net.lobby.joined) lobby.cancel();
+    if (!net.role) begin(true);
+  });
+  $('over').addEventListener('click', () => { if (net.role) net.toLobby(); else { $('overGo').textContent = '클릭해서 다시 시작'; begin(true); } });
+  $('quitRoom').addEventListener('click', e => { e.stopPropagation(); net.leave(); });
+  canvas.addEventListener('mousedown', () => { if (G.net && !player.alive && G.watch) { const l = bots.list.filter(c => c.alive); G.watch = l[(l.indexOf(G.watch) + 1) % l.length]; } });
   $('pause').addEventListener('click', e => { if (e.target.closest('.panel')) return; unlockAudio(); requestLock(); });
   canvas.addEventListener('click', () => { if (wantsInput() && !G.testing && document.pointerLockElement !== canvas) requestLock(); });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas) resume(); else pause(); });
@@ -299,13 +390,14 @@ async function boot() {
     if (G.state !== 'plane' && G.state !== 'play') return;
     if (['Tab', 'Space'].includes(e.code) || e.ctrlKey) e.preventDefault();
     if (e.code === 'Escape' && G.testing) return;
-    if (G.paused || e.repeat) return;
+    if (G.paused || G.menu || e.repeat) return;
+    if (e.code === 'Escape' && G.net) { pause(); try { document.exitPointerLock?.(); } catch {} return; }
     if (e.code === 'KeyM') { hud.toggleMap(); return; }
     if (e.code === 'Tab') { hud.toggleInventory(); return; }
     if (G.state === 'plane') { if (e.code === 'Space' || e.code === 'KeyF') jump(); return; }
     control.key(G, e.code, true);
   });
-  addEventListener('keyup', e => { if (G.state === 'play' && !G.paused) control.key(G, e.code, false); else control.keys[e.code] = false; });
+  addEventListener('keyup', e => { if (G.state === 'play' && !G.paused && !G.menu) control.key(G, e.code, false); else control.keys[e.code] = false; });
   addEventListener('blur', () => { for (const k in control.keys) control.keys[k] = false; control.lmb = control.rmb = false; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); suspendAudio(); } });
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
@@ -325,11 +417,24 @@ async function boot() {
     else if (ms < 17.5) { if (pixelRatio < maxRatio) next = Math.min(maxRatio, pixelRatio + 0.1); else if (!post.ao && aoDrops < 2) post.ao = true; }
     if (next !== pixelRatio) { pixelRatio = next; renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth, innerHeight); }
   }
+  // a hidden tab gets no frames, but a room must go on: a worker's clock is not throttled
+  let drawn = performance.now();
+  const ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' })));
+  ticker.onmessage = () => {
+    if (!G.net?.inMatch) return;
+    const now = performance.now();
+    if (now - drawn < 150) return;
+    let left = Math.min(0.25, (now - last) / 1000); last = now;
+    for (; left > 0.001; left -= 1 / 30) sim(Math.min(left, 1 / 30));
+    G.net?.pump();
+  };
   function frame(now) {
     requestAnimationFrame(frame);
-    const raw = (now - last) / 1000; last = now;
+    drawn = performance.now();
+    const raw = Math.max(0, (now - last) / 1000); last = now;
     const dt = Math.min(raw, 0.05);
     if (!G.paused) { const n = dt > 0.022 ? 2 : 1; for (let i = 0; i < n; i++) sim(dt / n); }
+    G.net?.pump();
     render(G.paused ? 0 : dt);
     // trade resolution for frame rate
     if (raw < 0.25 && !G.paused) {
@@ -342,12 +447,14 @@ async function boot() {
   }
   show('loading', false); show('title', true);
   requestAnimationFrame(frame);
+  lobby.autoJoin();
 
   if (['localhost', '127.0.0.1'].includes(location.hostname)) {
     const snapshot = c => ({ name: c.name, alive: c.alive, hp: +c.hp.toFixed(1), x: +c.pos.x.toFixed(2), y: +c.pos.y.toFixed(2), z: +c.pos.z.toFixed(2), air: c.air, gun: gunOf(c)?.def.id || null, mag: gunOf(c)?.mag ?? 0, kills: c.kills, state: c.ai?.state, far: c.ai?.far, stuck: c.ai?.stuck });
     window.__royale = {
       inspectSounds, failed, MANIFEST, getCharacter, G, loot, WEAPONS, makeGun, applyDamage, shoot, newMatch, post, adaptQuality,
       start(opts) { G.testing = true; newMatch(opts); },
+      net,
       step(seconds, dt = 1 / 30) { for (let t = 0; t < seconds - 1e-9 && G.state !== 'over'; t += dt) sim(dt); return { t: +G.matchTime.toFixed(1), alive: G.alive, state: G.state }; },
       state() { return { state: G.state, t: G.matchTime, alive: G.alive, winner: G.winner, player: { ...snapshot(player), yaw: player.yaw, pitch: player.pitch, ammo: player.ammo, grounded: player.grounded, helmet: player.helmet, vest: player.vest, damage: player.damage }, zone: { phase: zone.phase, mode: zone.mode, t: zone.t, cur: zone.cur, next: zone.next }, bots: bots.list.map(snapshot) }; },
       look(yaw, pitch = 0) { player.yaw = yaw; player.pitch = pitch; },
