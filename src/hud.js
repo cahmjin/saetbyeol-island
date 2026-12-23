@@ -33,8 +33,9 @@ export function createHud(terrainCanvas) {
   const style = (id, p, v) => { const k = id + p; if (cache.get(k) !== v) { cache.set(k, v); $(id).style.setProperty(p, v); } };
   const cls = (id, name, on) => { const k = id + '.' + name; if (cache.get(k) !== on) { cache.set(k, on); $(id).classList.toggle(name, on); } };
   const dmg = [];
-  let toastT = 0, markT = 0, hurtT = 0, mapOpen = false, invOpen = false;
+  let toastT = 0, markT = 0, hurtT = 0, sideT = 0, sideFrom = null, mapOpen = false, invOpen = false;
 
+  let G0 = null; // the canvas, while its colour is drained
   const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function circle(ctx, x, y, r, color, width, dash) {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
@@ -99,7 +100,7 @@ export function createHud(terrainCanvas) {
     get mapOpen() { return mapOpen; },
     toggleMap(v = !mapOpen) { mapOpen = v; cls('mapwrap', 'off', !v); },
     toggleInventory(v = !invOpen) { invOpen = v; cls('inventory', 'off', !v); },
-    reset() { this.toggleMap(false); this.toggleInventory(false); $('feed').textContent = ''; dmg.length = 0; $('arcs').textContent = ''; $('scope').classList.add('off'); toastT = markT = hurtT = 0; cache.clear(); $('toast').textContent = ''; $('prompt').textContent = ''; $('airInfo').textContent = ''; },
+    reset() { this.toggleMap(false); this.toggleInventory(false); $('feed').textContent = ''; dmg.length = 0; $('arcs').textContent = ''; $('scope').classList.add('off'); toastT = markT = hurtT = sideT = 0; cache.clear(); for (const id of ['bloodSide', 'lowHp']) $(id).style.opacity = 0; G0?.style.removeProperty('filter'); G0 = null; $('toast').textContent = ''; $('prompt').textContent = ''; $('airInfo').textContent = ''; },
     toast(msg) { text('toast', msg); toastT = 2.2; },
     feed(msg, mine) {
       const d = document.createElement('div'); d.textContent = msg; if (mine) d.className = 'mine';
@@ -108,7 +109,7 @@ export function createHud(terrainCanvas) {
     },
     marker(head, kill) { markT = kill ? 0.45 : 0.18; cls('marker', 'kill', kill); cls('marker', 'head', head && !kill); },
     hurt(from) {
-      hurtT = 0.5;
+      hurtT = 0.5; sideT = 0.9; sideFrom = from && { x: from.x, z: from.z };
       if (!from) return;
       if (dmg.length >= 4) { const old = dmg.shift(); old.el.remove(); }
       const el = document.createElement('div'); el.className = 'arc'; $('arcs').appendChild(el);
@@ -142,6 +143,20 @@ export function createHud(terrainCanvas) {
       text('zoneWarn', out ? `구역 밖입니다 · 초당 ${def.dps} 피해` : z.outside(c.pos, z.next) ? `다음 구역까지 ${Math.round(Math.hypot(c.pos.x - z.next.x, c.pos.z - z.next.z) - z.next.r)}m` : '');
       cls('outside', 'off', !out);
       cls('hurtFlash', 'off', hurtT <= 0.3);
+      // blood on the eyes, at the edges only: a flash on the side the hit came from, a slow pulse when badly hurt
+      sideT -= dt;
+      const blood = G.blood?.enabled && c.alive;
+      if (blood && sideT > 0) {
+        const a = sideFrom ? -angDiff(c.yaw, Math.atan2(-(sideFrom.x - c.pos.x), -(sideFrom.z - c.pos.z))) : null;
+        const at = a === null ? '50% 112%' : `${(50 + Math.sin(a) * 58).toFixed(0)}% ${(50 - Math.cos(a) * 58).toFixed(0)}%`;
+        style('bloodSide', 'background', `radial-gradient(ellipse 62% 70% at ${at}, rgba(105,0,0,.78), rgba(105,0,0,.28) 48%, transparent 72%)`);
+      }
+      style('bloodSide', 'opacity', blood && sideT > 0 ? Math.min(1, sideT * 1.8).toFixed(2) : '0');
+      const low = blood ? clamp((35 - c.hp) / 25, 0, 1) : 0;
+      style('lowHp', 'opacity', low > 0 ? (0.26 + low * 0.38 + Math.sin(G.time * (4 + low * 2)) * 0.1).toFixed(2) : '0');
+      const canvas = G.renderer.domElement, drain = (1 - low * 0.4).toFixed(2);
+      if (low > 0) { if (cache.get('drain') !== drain) { cache.set('drain', drain); canvas.style.filter = `saturate(${drain})`; G0 = canvas; } }
+      else if (G0) { canvas.style.removeProperty('filter'); cache.delete('drain'); G0 = null; }
       const healing = c.healT > 0, reloading = c.reloadT > 0, cooking = P.cooking >= 0;
       cls('progress', 'off', !healing && !reloading && !cooking);
       if (healing || reloading || cooking) {

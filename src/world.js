@@ -451,11 +451,11 @@ function building(mats, region, o) {
 // ---- props with colliders ----
 const PROP = {
   crate: (x, y, z, yaw, s = 1) => { instance('crate', x, y, z, yaw, s); addBox(x, z, y - 0.2, y + s, s / 2, s / 2, yaw, 'crate'); },
-  barrel: (x, y, z) => { instance(hasModel('drum') ? 'drum' : 'barrel', x, y, z, (x * 7 + z * 3) % 6.28); addCylinder(x, z, 0.37, y - 0.2, y + 1.1, 'metal'); },
+  barrel: (x, y, z) => { instance(hasModel('drum') ? 'drum' : 'barrel', x, y, z, (x * 7 + z * 3) % 6.28); addCylinder(x, z, 0.37, y - 0.2, y + 1.1, 'metal'); COLLIDERS[COLLIDERS.length - 1].stain = false; },
   sandbag: (x, y, z, yaw) => { instance('sandbag', x, y, z, yaw); addBox(x, z, y - 0.3, y + 1.05, 1.3, 0.3, yaw, 'sandbag'); },
   fence: (x, y, z, yaw) => { instance('fence', x, y, z, yaw); addBox(x, z, y - 0.6, y + 1.05, 1.5, 0.08, yaw, 'fence'); },
-  wreck: (x, y, z, yaw) => { instance(hasModel('covercar') && hash2(Math.round(x), Math.round(z)) < 0.55 ? 'covercar' : 'wreck', x, y - 0.05, z, yaw); addBox(x, z, y - 0.3, y + 0.95, 2.25, 1.0, yaw, 'metal'); addBox(x, z, y + 0.95, y + 1.45, 1.15, 0.9, yaw, 'metal'); },
-  container: (x, y, z, yaw, color) => { instance('container', x, y, z, yaw, 1, 1, 1, color); addBox(x, z, y - 0.3, y + 2.6, 3, 1.2, yaw, 'metal'); },
+  wreck: (x, y, z, yaw) => { instance(hasModel('covercar') && hash2(Math.round(x), Math.round(z)) < 0.55 ? 'covercar' : 'wreck', x, y - 0.05, z, yaw); addBox(x, z, y - 0.3, y + 0.95, 2.25, 1.0, yaw, 'metal', { stain: false }); addBox(x, z, y + 0.95, y + 1.45, 1.15, 0.9, yaw, 'metal', { stain: false }); },
+  container: (x, y, z, yaw, color) => { instance('container', x, y, z, yaw, 1, 1, 1, color); addBox(x, z, y - 0.3, y + 2.6, 3, 1.2, yaw, 'metal', { lift: 0.062 }); },
   rock: (x, y, z, s, yaw) => {
     if (hasModel('boulder') && hasModel('moss')) {
       const h = hash2(Math.round(x * 2), Math.round(z * 2));
@@ -463,9 +463,9 @@ const PROP = {
     } else instance((x + z) & 1 ? 'rock' : 'rock2', x, y - s * 0.18, z, yaw, s, s * 0.85, s);
     addCylinder(x, z, s * 0.82, y - 1, y + s * 0.9, 'rock'); },
   tree: (kind, x, y, z, yaw, s) => { forest.add(kind, x, y - 0.12, z, yaw, s); addCylinder(x, z, Math.max(0.2, TREES[kind].trunk * s), y - 1, y + TREES[kind].height * s, 'trunk'); },
-  fencemetal: (x, y, z, yaw) => { instance('fencemetal', x, y, z, yaw); addBox(x, z, y - 0.6, y + 2.4, 1.5, 0.08, yaw, 'metal'); },
+  fencemetal: (x, y, z, yaw) => { instance('fencemetal', x, y, z, yaw); addBox(x, z, y - 0.6, y + 2.4, 1.5, 0.08, yaw, 'metal', { stain: false }); },
   milcrate: (x, y, z, yaw) => { instance('milcrate', x, y, z, yaw); addBox(x, z, y - 0.3, y + 0.32, 0.9, 0.5, yaw, 'crate'); },
-  barrier: (x, y, z, yaw) => { instance('barrier', x, y - 0.04, z, yaw); addBox(x, z, y - 0.4, y + 1.05, 0.78, 0.23, yaw, 'concrete'); },
+  barrier: (x, y, z, yaw) => { instance('barrier', x, y - 0.04, z, yaw); addBox(x, z, y - 0.4, y + 1.05, 0.78, 0.23, yaw, 'concrete', { stain: false }); },
 };
 
 function localTools(l) {

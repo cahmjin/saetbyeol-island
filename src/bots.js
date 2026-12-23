@@ -29,7 +29,7 @@ export function createBots(scene) {
   const chuteColors = [0xa95f43, 0xb59a55, 0x5d7180, 0x77805c];
   const makeChute = i => {
     const g = new THREE.Group();
-    const canopy = new THREE.Mesh(chuteGeo, new THREE.MeshLambertMaterial({ color: chuteColors[i % 4], side: THREE.DoubleSide }));
+    const canopy = new THREE.Mesh(chuteGeo, new THREE.MeshLambertMaterial({ color: chuteColors[i % 4], side: THREE.DoubleSide, emissive: chuteColors[i % 4], emissiveIntensity: 0.22 })); // daylight through the cloth
     g.add(canopy, new THREE.LineSegments(lineGeo, lineMat));
     g.visible = false; scene.add(g);
     return g;

@@ -116,7 +116,7 @@ export function moveEntity(e, dt, gravity = 16) {
   return landed;
 }
 
-export const hit = { nx: 0, ny: 1, nz: 0, kind: 'ground' };
+export const hit = { nx: 0, ny: 1, nz: 0, kind: 'ground', col: null };
 let nX = 0, nY = 0, nZ = 0;
 function rayCollider(c, ox, oy, oz, dx, dy, dz, best) {
   if (c.walkOnly) return best;
@@ -169,7 +169,7 @@ export function raycast(ox, oy, oz, dx, dy, dz, maxT, terrainStep = 1.6) {
       if (c.stamp === stamp) continue;
       c.stamp = stamp;
       const t = rayCollider(c, ox, oy, oz, dx, dy, dz, best);
-      if (t < best) { best = t; hit.nx = nX; hit.ny = nY; hit.nz = nZ; hit.kind = c.kind; }
+      if (t < best) { best = t; hit.nx = nX; hit.ny = nY; hit.nz = nZ; hit.kind = c.kind; hit.col = c; }
     }
     if (tx < tz) { entry = tx; tx += tdx; i += si; } else { entry = tz; tz += tdz; j += sj; }
   }
@@ -179,7 +179,7 @@ export function raycast(ox, oy, oz, dx, dy, dz, maxT, terrainStep = 1.6) {
     if (oy + dy * t < heightAt(ox + dx * t, oz + dz * t)) {
       let a = prev, b = t;
       for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (oy + dy * m < heightAt(ox + dx * m, oz + dz * m)) b = m; else a = m; }
-      hit.nx = 0; hit.ny = 1; hit.nz = 0; hit.kind = 'ground';
+      hit.nx = 0; hit.ny = 1; hit.nz = 0; hit.kind = 'ground'; hit.col = null;
       return a;
     }
     prev = t;

@@ -5,12 +5,13 @@ import { AMMO_NAME, BEATS, shoot, startReload, tickGun, gunOf, eyeHeight, forwar
 import { startHeal, tickHeal } from './character.js';
 import { getWeaponModel, getArms, gripsFor, SNIPER_BOLT, playSound } from './assets.js';
 import * as loot from './loot.js';
+import { FEEL, createFeel, spring } from './feel.js';
 import { heightAt } from './terrain.js';
 import { clamp, damp, lerp, rand, angDiff, smooth, DEG } from './util.js';
 
 export const BASE_FOV = 75;
-// The viewmodel's framing, per gun, in camera space. hip: where the trigger grip sits, then yaw (muzzle turned inward),
-// roll and pitch. ads: how far ahead the grip is when aiming. r, l / ar, al: where each arm is reckoned to hang from; the gun
+// The viewmodel's framing, per gun, in camera space. hip: where the trigger grip sits, then yaw (kept 0: the bore is parallel to the eye,
+// so the barrel points at the crosshair), roll and pitch. ads: how far ahead the grip is when aiming. r, l / ar, al: where each arm is reckoned to hang from; the gun
 // is only pulled in where a wrist would be out of reach from there (the drawn arm follows the hand: see getArms)
 const FRAME = {
   ar: { hip: [0.13, -0.17, -0.225, 0, 0.06, 0], ads: -0.225, r: [0.32, -0.55, 0], l: [0.05, -0.52, -0.22], ar: [0.3, -0.42, -0.1], al: [-0.14, -0.46, -0.28] },
@@ -28,17 +29,6 @@ const PUSH = { ar: 0.12, smg: 0.11, pistol: 0.06, dmr: 0.11, shotgun: 0.12, snip
 const DROP = { ar: 0.1, smg: 0.07, pistol: 0.065, dmr: 0.09, sniper: 0.09 };
 /** visual recoil per weapon: metres back, radians of muzzle climb, camera punch in radians */
 const RECOIL = { pistol: [0.028, 0.14, 0.004], smg: [0.018, 0.035, 0.0022], ar: [0.024, 0.03, 0.0028], shotgun: [0.085, 0.16, 0.011], dmr: [0.065, 0.09, 0.008], sniper: [0.085, 0.11, 0.013] };
-const W = 18, Z = 0.8, KICK = W / 0.424; // spring frequency, damping ratio, impulse that peaks at 1
-
-/** damped spring towards 0, stored as s.x / s.v */
-function spring(s, dt) {
-  for (let left = dt; left > 0; left -= 1 / 120) {
-    const h = Math.min(left, 1 / 120);
-    s.v += (-W * W * s.x - 2 * Z * W * s.v) * h;
-    s.x += s.v * h;
-  }
-}
-
 export function createPlayerControl(scene) {
   const keys = {};
   const vm = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(60, 1, 0.01, 5);
@@ -85,7 +75,8 @@ export function createPlayerControl(scene) {
   const arc = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3)),
     new THREE.LineBasicMaterial({ color: 0xf2e8c8, transparent: true, opacity: 0.8 }));
   arc.frustumCulled = false; arc.visible = false; scene.add(arc);
-  const recoil = { x: 0, v: 0 }, land = { x: 0, v: 0 };
+  const feel = createFeel(), recoil = feel.back, eyeSpring = { x: 1.62, v: 0 };
+  const muzzleAt = new THREE.Vector3();
   // hand targets: the trigger hand (r) and the support hand (l), in camera space
   const target = { r: { p: new THREE.Vector3(), q: new THREE.Quaternion() }, l: { p: new THREE.Vector3(), q: new THREE.Quaternion() } };
   const trigger = new THREE.Vector3(), triggerTurn = new THREE.Quaternion(), knob = new THREE.Vector3();
@@ -101,15 +92,15 @@ export function createPlayerControl(scene) {
   const aim = new THREE.Vector3(), vel = new THREE.Vector3(), pos = new THREE.Vector3();
 
   const P = {
-    keys, vm, vmCam, hands, frames: FRAME, ads: 0, rp: 0, ry: 0, rmb: false, lmb: false, pressed: false, cooking: -1, bob: 0, bobAmp: 0, kick: 0, step: 0, stepSmooth: 0, swap: 0, curId: '',
-    prompt: '', target: null, scoped: false, scopeK: 0, swayX: 0, swayY: 0, lastYaw: undefined, lastPitch: undefined,
-    shownId: '', sprinting: false, run: 0, tilt: 0, rl: {}, rackAt: -9, shellT: false, punch: 0, roll: 1,
+    keys, vm, vmCam, hands, feel, frames: FRAME, ads: 0, rp: 0, ry: 0, rmb: false, lmb: false, pressed: false, cooking: -1, bob: 0, bobAmp: 0, kick: 0, step: 0, stepSmooth: 0, swap: 0, curId: '',
+    prompt: '', target: null, scoped: false, scopeK: 0, speed: 4.5, wasCrouch: false,
+    shownId: '', sprinting: false, run: 0, tilt: 0, rl: {}, rackAt: -9, shellT: false,
     reset() {
       P.ads = P.rp = P.ry = P.bob = P.bobAmp = P.kick = P.stepSmooth = 0;
       P.cooking = -1; P.lmb = P.rmb = P.pressed = false; P.prompt = ''; P.target = null; P.curId = ''; arc.visible = false;
-      P.shownId = ''; P.sprinting = P.shellT = false; P.run = P.tilt = P.punch = 0; P.rackAt = -9; P.roll = 1;
-      recoil.x = recoil.v = land.x = land.v = 0; muzzleLight.intensity = 0;
-      P.swap = P.step = 0; P.scoped = false; P.scopeK = 0; seenShot = -9; P.swayX = P.swayY = 0; P.lastYaw = P.lastPitch = undefined;
+      P.shownId = ''; P.sprinting = P.shellT = false; P.run = P.tilt = 0; P.rackAt = -9;
+      feel.reset(); eyeSpring.x = P.eye = 1.62; eyeSpring.v = 0; P.speed = 4.5; P.wasCrouch = false; muzzleLight.intensity = 0;
+      P.swap = P.step = 0; P.scoped = false; P.scopeK = 0; seenShot = -9;
       // every cached viewmodel, or the last match's gun stays attached to the camera
       for (const id in models) models[id].object3D.visible = false;
       holder.visible = false; holder.position.set(0, 0, 0); holder.rotation.set(0, 0, 0);
@@ -141,7 +132,7 @@ export function createPlayerControl(scene) {
         return;
       }
       if (!down || c.air) return;
-      if (code === 'Space' && c.grounded) { c.vel.y = 5.4; c.grounded = false; c.crouch = false; }
+      if (code === 'Space' && c.grounded) { c.vel.y = 5.4; c.grounded = false; c.crouch = false; feel.jumped(); }
       else if (code === 'KeyR') startReload(G, c);
       else if (code === 'Digit1' || code === 'Digit2' || code === 'Digit3') P.select(c, +code[5] - 1);
       else if (code === 'KeyF') P.interact(G);
@@ -191,6 +182,7 @@ export function createPlayerControl(scene) {
       if (wantCrouch) c.crouch = true;
       else if (c.crouch && ceilingAt(c.pos.x, c.pos.z, c.radius, c.pos.y + 1.2) > c.pos.y + 1.8) c.crouch = false;
       c.height = c.crouch ? 1.3 : 1.8;
+      if (c.crouch !== P.wasCrouch) feel.crouched(P.wasCrouch = c.crouch);
 
       tickGun(G, c, dt);
       if (tickHeal(c, dt)) playSound('heal');
@@ -201,15 +193,19 @@ export function createPlayerControl(scene) {
       P.ads = damp(P.ads, canAds ? 1 : 0, 16, dt);
       const sprint = (keys.ShiftLeft || keys.ShiftRight) && iz < 0 && !c.crouch && P.ads < 0.3 && !P.lmb && c.healT <= 0;
       const speed = c.healT > 0 ? 2 : c.crouch ? 2.3 : P.ads > 0.5 ? 2.7 : sprint ? 6.6 : 4.5;
-      const rate = c.grounded ? 12 : 1.5;
-      if (c.grounded || ix || iz) {
-        c.vel.x = damp(c.vel.x, (ix || iz) ? wx * speed : 0, rate, dt);
-        c.vel.z = damp(c.vel.z, (ix || iz) ? wz * speed : 0, rate, dt);
+      // the body has mass: a change of pace is eased in, and a sprint slides a little before it stops
+      const M = FEEL.move, moving = ix || iz;
+      // from a standstill there is no old pace to ease from
+      P.speed = Math.hypot(c.vel.x, c.vel.z) < 0.5 ? speed : damp(P.speed, speed, M.ease, dt);
+      const rate = !c.grounded ? M.air : moving ? M.start : lerp(M.stop, M.slide, clamp((Math.hypot(c.vel.x, c.vel.z) - 4.5) / 2.1, 0, 1));
+      if (c.grounded || moving) {
+        c.vel.x = damp(c.vel.x, moving ? wx * P.speed : 0, rate, dt);
+        c.vel.z = damp(c.vel.z, moving ? wz * P.speed : 0, rate, dt);
       }
       const y0 = c.pos.y, wasGrounded = c.grounded, vy = c.vel.y;
       moveEntity(c, dt);
-      if (!wasGrounded && c.grounded && vy < -2.5) land.v += KICK * Math.min(1.2, -vy / 7);
-      if (wasGrounded && c.grounded && Math.abs(c.pos.y - y0) > 0.12) P.stepSmooth = clamp(P.stepSmooth + y0 - c.pos.y, -0.5, 0.5);
+      if (!wasGrounded && c.grounded && vy < -2.5) feel.landed(vy);
+      if (wasGrounded && c.grounded && Math.abs(c.pos.y - y0) > 0.06) P.stepSmooth = clamp(P.stepSmooth + y0 - c.pos.y, -0.5, 0.5);
       loot.walkOver(c);
 
       const sp = Math.hypot(c.vel.x, c.vel.z);
@@ -231,6 +227,7 @@ export function createPlayerControl(scene) {
         const spread = (acc + d.move * Math.min(1.4, sp / 4.5) * (1 - 0.6 * P.ads) + (c.grounded ? 0 : 3)) * (c.crouch ? 0.7 : 1);
         forward(c.yaw + P.ry, c.pitch + P.rp, aim);
         if (shoot(G, c, c.pos.x, c.pos.y + eyeHeight(c), c.pos.z, aim, spread)) {
+          feel.shot(d.id, P.ads, (RECOIL[d.id] || RECOIL.smg)[2]);
           const k = (c.crouch ? 0.7 : 1) * (1 - 0.15 * P.ads);
           P.rp += d.kick * DEG * k; P.ry += rand(-d.side, d.side) * DEG * k; P.kick = Math.min(1.6, P.kick + 0.5 + d.kick * 0.15);
           if (gun.mag === 0) startReload(G, c);
@@ -263,32 +260,53 @@ export function createPlayerControl(scene) {
     },
     fall(G, dt, wx, wz, moving) {
       const c = G.player, ground = heightAt(c.pos.x, c.pos.z), alt = c.pos.y - ground;
-      if (!c.chute && alt < 55) { c.chute = true; playSound('chute'); }
+      if (!c.chute && alt < 55) { c.chute = true; playSound('chute'); feel.opened(); }
       const dive = clamp(-c.pitch, 0, 1.2);
       const hs = c.chute ? 11 : 22 - dive * 8, vs = c.chute ? -8 : -(20 + dive * 22);
       c.vel.x = damp(c.vel.x, moving ? wx * hs : 0, 1.8, dt); c.vel.z = damp(c.vel.z, moving ? wz * hs : 0, 1.8, dt);
       c.vel.y = damp(c.vel.y, vs, c.chute ? 4 : 1.5, dt);
       c.grounded = false;
+      const sinking = c.vel.y;
       moveEntity(c, dt, 0);
       if (c.grounded || c.pos.y <= groundAt(c.pos.x, c.pos.z, c.radius, c.pos.y + 0.05) + 0.05) {
         c.air = c.chute = false; c.grounded = true; c.vel.set(0, 0, 0); playSound(G.surface(c.pos));
-        land.v += KICK * 1.2; G.onLanded();
+        feel.landed(sinking); G.onLanded();
       } else if (c.pos.y < 0.2) { c.air = c.chute = false; c.pos.y = heightAt(c.pos.x, c.pos.z); }
+    },
+    /** the bearing of whatever hurt the player, for the flinch */
+    hurt(c, amount, from) {
+      if (!from) return;
+      const dx = from.x - c.pos.x, dz = from.z - c.pos.z, l = Math.hypot(dx, dz) || 1;
+      feel.flinch(amount, (-dx * Math.sin(c.yaw) - dz * Math.cos(c.yaw)) / l, (dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw)) / l);
     },
     camera(G, camera, dt) {
       const c = G.player;
       const eye = c.alive ? (c.crouch ? 1.12 : 1.62) : 0.35;
-      P.eye = damp(P.eye ?? 1.62, eye, c.alive ? 12 : 3, dt);
+      if (c.alive) P.eye = spring(eyeSpring, eye, FEEL.eye.w, FEEL.eye.z, dt);
+      else { P.eye = damp(P.eye ?? 1.62, eye, 3, dt); eyeSpring.x = P.eye; eyeSpring.v = 0; }
       P.stepSmooth = damp(P.stepSmooth, 0, 12, dt);
-      camera.position.set(c.pos.x, c.pos.y + P.eye + P.stepSmooth + Math.abs(Math.sin(P.bob)) * 0.045 * P.bobAmp * (1 - P.ads) - land.x * 0.05, c.pos.z);
+      const t = performance.now() * 0.001, f = feel.eye(c, P.ads, c.alive && P.sprinting, G.fx.shake, t, dt);
+      camera.position.set(c.pos.x, c.pos.y + P.eye + P.stepSmooth + Math.abs(Math.sin(P.bob)) * FEEL.eye.bob * P.bobAmp * (1 - P.ads) + f.y, c.pos.z);
       // shake from nearby blasts
-      const q = G.fx.shake ** 2, t = performance.now() * 0.001;
-      camera.position.x += Math.sin(t * 47) * 0.07 * q; camera.position.y += Math.sin(t * 61) * 0.06 * q;
+      const q = G.fx.shake ** 2, k = FEEL.blast.shake;
+      camera.position.x += Math.sin(t * 47) * 0.06 * q; camera.position.y += Math.sin(t * 61) * 0.05 * q;
       // the punch is only on screen: aim and bullets follow c.pitch + P.rp
-      camera.rotation.set(clamp(c.pitch + P.rp, -1.55, 1.55) + recoil.x * P.punch + Math.sin(t * 53) * 0.035 * q, c.yaw + P.ry + Math.sin(t * 39) * 0.025 * q, (c.alive ? 0 : 0.35) + recoil.x * P.punch * 0.5 * P.roll + Math.sin(t * 29) * 0.03 * q);
+      camera.rotation.set(clamp(c.pitch + P.rp, -1.55, 1.55) + f.rx + Math.sin(t * 53) * k * q, c.yaw + P.ry + f.ry + Math.sin(t * 39) * k * 0.7 * q, (c.alive ? 0 : 0.35) + f.rz + Math.sin(t * 29) * k * q);
       const zoom = P.zoomOf(c);
-      const target = 2 * Math.atan(Math.tan(BASE_FOV * DEG / 2) / lerp(1, zoom, P.ads)) / DEG;
-      if (Math.abs(camera.fov - target) > 0.02) { camera.fov = target; camera.updateProjectionMatrix(); }
+      const target = 2 * Math.atan(Math.tan((BASE_FOV + f.fov) * DEG / 2) / lerp(1, zoom, P.ads)) / DEG;
+      if (Math.abs(camera.fov - target) > 0.001) { camera.fov = target; camera.updateProjectionMatrix(); }
+    },
+    /** where the barrel's end appears in the world, so a tracer leaves from it; false when the gun is not in view */
+    muzzleFrom(G, out) {
+      const m = models[P.curId], cam = G.camera;
+      if (!m || !holder.visible) return false;
+      holder.updateMatrixWorld(true);
+      m.muzzle.getWorldPosition(out);
+      // the viewmodel has its own, narrower lens: keep the place on screen, not the angle
+      const k = Math.tan(cam.fov * DEG / 2) / Math.tan(vmCam.fov * DEG / 2);
+      out.x *= k; out.y *= k;
+      out.applyQuaternion(cam.quaternion).add(cam.position);
+      return true;
     },
     viewmodel(G, dt) {
       const c = G.player, gun = gunOf(c);
@@ -300,7 +318,7 @@ export function createPlayerControl(scene) {
       // holster the old gun, swap at the bottom, then draw the new one
       if (want !== P.shownId && P.shownId && P.swap < 1) P.swap = Math.min(1, P.swap + dt / 0.12);
       else {
-        if (want !== P.shownId) { P.shownId = want; P.swap = want ? 1 : 0; recoil.x = recoil.v = P.tilt = 0; P.shellT = false; P.rackAt = -9; }
+        if (want !== P.shownId) { P.shownId = want; P.swap = want ? 1 : 0; feel.swapped(); P.tilt = 0; P.shellT = false; P.rackAt = -9; }
         P.swap = Math.max(0, P.swap - dt / 0.24);
       }
       const id = P.shownId;
@@ -316,23 +334,15 @@ export function createPlayerControl(scene) {
       const fired = held && c.lastShot !== seenShot && G.time - c.lastShot < 0.1;
       seenShot = c.lastShot;
       const rc = RECOIL[id] || RECOIL.smg;
-      if (fired) { recoil.v += KICK; P.punch = rc[2] * (1 - 0.35 * P.ads); P.roll = Math.random() < 0.5 ? -1 : 1; }
-      spring(recoil, dt); spring(land, dt);
       const zoomed = !!id && c.sight2x && (id === 'smg' || id === 'ar');
       const a = smooth(0, 1, P.ads);
       const reloading = held && c.reloadT > 0, p = reloading ? clamp(1 - c.reloadT / c.reloadDur, 0, 1) : 0;
       const heal = c.healT > 0 ? 1 : 0;
-      // the gun lags a little behind the view
-      const k = dt > 0 ? 1 : 0, turnY = P.lastYaw === undefined ? 0 : angDiff(P.lastYaw, c.yaw) * k, turnX = P.lastPitch === undefined ? 0 : (c.pitch - P.lastPitch) * k;
-      P.lastYaw = c.yaw; P.lastPitch = c.pitch;
-      P.swayX = damp(clamp(P.swayX + turnY * 0.12, -0.035, 0.035), 0, 9, dt);
-      P.swayY = damp(clamp(P.swayY - turnX * 0.1, -0.025, 0.025), 0, 9, dt);
       P.run = damp(P.run, P.sprinting && !reloading ? 1 : 0, 9, dt);
-      const hipK = 1 - 0.8 * a, run = P.run * (1 - a), step = P.bobAmp * (1 - a) * (1 + run * 1.2);
-      const sway = P.swayX * hipK, lift = P.swayY * hipK, idle = Math.sin(G.time * 1.6) * 0.003 * (1 - a);
-      const bx = Math.cos(P.bob) * 0.008 * step, by = Math.abs(Math.sin(P.bob)) * 0.01 * step;
+      const run = P.run * (1 - a);
+      const f = feel.weapon(c, id, a, run, P.bob, P.bobAmp, G.time, dt);
       const out = smooth(0, 1, P.swap), drop = out * 0.22 + heal * 0.25;
-      const climb = recoil.x * rc[1] * (1 - 0.65 * a), back = recoil.x * rc[0] * (1 - 0.35 * a);
+      const climb = recoil.x * rc[1] * (1 - 0.65 * a), back = recoil.x * rc[0] * (1 - 0.35 * a), rise = recoil.x * rc[0] * FEEL.recoil.rise * (1 - a);
       // reload: the gun comes up and rolls inward, the support hand swaps the magazine (or feeds shells) in view,
       // then works the charging handle or slide. Marks are the ones the sounds start on.
       const pump = id === 'shotgun';
@@ -349,9 +359,9 @@ export function createPlayerControl(scene) {
         nudge = jolt(BEATS.in + 0.02) * 0.016 - jolt(BEATS.bolt + 0.02) * 0.01;
       } else if (reloading) nudge = Math.max(0, 1 - Math.abs(p - 0.65) / 0.15) * 0.012;
       // shared by both kinds of viewmodel
-      const px = bx + sway - run * 0.035 - tilt * (pump ? 0.05 : 0.06), py = by + idle + lift - drop - run * 0.045 - land.x * 0.035 * hipK + tilt * (RAISE[id] || 0.035) + nudge;
-      const rx = climb + lift * 1.5 - heal * 0.6 - out * 0.7 - run * 0.12 - land.x * 0.06 * hipK + tilt * (pump ? 0.2 : 0.16);
-      const ry = sway * 1.5 + run * 0.6 + tilt * 0.14, rz = bx * 2 + sway * 2 + run * 0.18 - tilt * (pump ? 0.45 : 0.4);
+      const px = f.x - run * 0.035 - tilt * (pump ? 0.05 : 0.06), py = f.y + rise - drop - run * 0.045 + tilt * (RAISE[id] || 0.035) + nudge;
+      const rx = f.rx + climb - heal * 0.6 - out * 0.7 - run * 0.12 + tilt * (pump ? 0.2 : 0.16);
+      const ry = f.ry + run * 0.6 + tilt * 0.14, rz = f.rz + run * 0.18 - tilt * (pump ? 0.45 : 0.4);
       if (id) {
         const m = model(id), sh = m.sightHeight, g = m.grips;
         if (zoomed && reflex.parent !== m.object3D) m.object3D.add(reflex);
@@ -368,11 +378,11 @@ export function createPlayerControl(scene) {
 
         const fr = FRAME[id] || FRAME.smg, [hx, hy, hz, yaw, roll, pitch] = fr.hip;
         holder.position.set(lerp(hx, 0, a) + px, lerp(hy, -(sh + (zoomed ? 0.028 : 0)), a) + py,
-          lerp(hz, fr.ads, a) + back);
+          lerp(hz, fr.ads, a) + back + f.z);
         // working the bolt, the gun goes down and out, so the near arm does not fill the view
         holder.position.x += rl.toBolt * 0.015; holder.position.y -= rl.toBolt * 0.02; holder.position.z -= rl.toBolt * 0.03;
         holder.position.z -= tilt * (PUSH[id] || 0.1) * (1 - a);
-        holder.rotation.set(lerp(pitch || 0, 0, a) + rx - rack * 0.05, lerp(yaw, 0, a) + ry, lerp(roll, 0, a) + rz + recoil.x * 0.03 * P.roll);
+        holder.rotation.set(lerp(pitch || 0, 0, a) + rx - rack * 0.05, lerp(yaw, 0, a) + ry, lerp(roll, 0, a) + rz);
         m.butt?.(a > 0.5 || id === 'smg'); // the SMG's wire stock stays folded: its rods would point into the eye
         for (const part of m.move) {
           part.bone.position.copy(part.rest);
@@ -436,8 +446,8 @@ export function createPlayerControl(scene) {
           }
           holding = 1 - Math.max(rl.reach, rl.toBolt);
         }
-        // shoulders are part of the body: only the walk and a trace of the sway move them
-        for (const s of ['r', 'l']) hands.arms[s].shoulder.fromArray(fr[s]).lerp(shift.fromArray(fr['a' + s] || fr[s]), a).add(other.set(bx * 0.5 + sway * 0.2, by * 0.5 - land.x * 0.02 * hipK + tilt * (RAISE[id] || 0.035), -(tilt * (PUSH[id] || 0.1) + rl.toBolt * 0.03) * (1 - a)));
+        // shoulders are part of the body: only the walk and a trace of the gun.s own movement shift them
+        for (const s of ['r', 'l']) hands.arms[s].shoulder.fromArray(fr[s]).lerp(shift.fromArray(fr['a' + s] || fr[s]), a).add(other.set(f.x * 0.4, f.y * 0.4 + tilt * (RAISE[id] || 0.035), -(tilt * (PUSH[id] || 0.1) + rl.toBolt * 0.03) * (1 - a)));
         // both wrists must be within reach of their shoulders: where one is not, the gun comes to it, bones never stretch
         for (let n = 0; n < 4; n++) {
           holder.updateMatrixWorld(true);

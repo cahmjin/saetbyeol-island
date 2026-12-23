@@ -67,6 +67,10 @@ canvas{display:block}
 #progress .bar{height:6px;margin-bottom:4px}
 #outside{position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(50,110,190,.4))}
 #hurtFlash{position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,25,10,.5))}
+.edge{position:fixed;inset:0;opacity:0;pointer-events:none}
+#lowHp{background:radial-gradient(ellipse at center,transparent 52%,rgba(95,0,0,.45) 78%,rgba(70,0,0,.82))}
+#blood{margin-left:10px;min-width:52px;padding:3px 10px;font:inherit;color:#f2ecd8;background:transparent;border:1px solid rgba(242,236,216,.45);border-radius:4px;cursor:pointer}
+#blood.on{background:rgba(242,236,216,.18)}
 #scope{position:fixed;inset:0;background:radial-gradient(circle at center,transparent 0,transparent 37vh,#050503 37.6vh)}
 #scope::before,#scope::after{content:"";position:absolute;left:50%;top:50%;background:#12100c}
 #scope::before{width:74vh;height:1.5px;margin:-.75px 0 0 -37vh}
@@ -120,6 +124,8 @@ h2{font-size:38px;font-weight:900;letter-spacing:.1em}
 <div id="hud" class="layer off">
   <div id="outside" class="off"></div>
   <div id="hurtFlash" class="off"></div>
+  <div id="bloodSide" class="edge"></div>
+  <div id="lowHp" class="edge"></div>
   <div id="scope" class="off"></div>
   <div id="arcs"></div>
   <div id="cross"><b></b><b></b><b></b><b></b><b></b></div>
@@ -162,6 +168,7 @@ h2{font-size:38px;font-weight:900;letter-spacing:.1em}
 <div id="pause" class="layer off">
   <h2>일시정지</h2>
   <div class="panel">마우스 감도<input id="sens" type="range" min="0.2" max="3" step="0.05"><span id="sensVal"></span></div>
+  <div class="panel">혈흔 효과<button id="blood" type="button">켬</button></div>
   <div class="go">클릭해서 계속</div>
   <div id="lockMsg"></div>
 </div>

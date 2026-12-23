@@ -87,7 +87,7 @@ export function createPost(renderer, scene, camera) {
       resize();
       renderer.setRenderTarget(beauty); renderer.clear(); renderer.render(scene, camera);
       // from the plane the occlusion buffer has too little depth precision and stripes the whole island
-      const src = post.ao && camera.position.y < 70 ? occlude() : beauty;
+      const src = post.ao && !post.aloft && camera.position.y < 70 ? occlude() : beauty;
       bright.uniforms.src.value = src.texture; bright.uniforms.texel.value.set(1 / w, 1 / h);
       draw(bright, half);
       blur.uniforms.src.value = half.texture; blur.uniforms.step_.value.set(2 / half.width, 0);

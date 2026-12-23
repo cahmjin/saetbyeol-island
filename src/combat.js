@@ -114,7 +114,9 @@ export function shoot(G, c, ox, oy, oz, aim, spread) {
   side.crossVectors(aim, UP).normalize(); up.crossVectors(side, aim);
   // a skinned soldier's flash and tracers come from the gun it is seen holding
   const seen = !c.isPlayer && c.model?.muzzleWorld?.(G, c, tip);
-  if (seen) from.set(tip.x - ox, tip.y - oy, tip.z - oz); else from.set(0, 0, 0);
+  // the player's own tracer leaves the muzzle as it is seen on screen, and closes on the true path
+  const own = c.isPlayer && G.control?.muzzleFrom(G, tip);
+  if (seen || own) from.set(tip.x - ox, tip.y - oy, tip.z - oz); else from.set(0, 0, 0);
   for (let i = 0; i < def.pellets; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * Math.tan(spread * DEG);
     dir.copy(aim).addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize();
@@ -191,7 +193,9 @@ export function updateProjectiles(G, dt) {
       const d = p.def, dist = p.dist + t;
       const fall = lerp(1, d.min, clamp((dist - d.near) / (d.far - d.near), 0, 1));
       const mult = part === 'head' ? 2.1 : part === 'limb' ? 0.75 : 1;
-      G.fx.hit(hx, hy, hz);
+      const worn = part === 'head' ? victim.helmet : part === 'torso' ? victim.vest : null;
+      if (G.blood) G.blood.hit(G, victim, part, hx, hy, hz, dx, dy, dz, d.damage * fall * mult, !!worn?.lvl);
+      else G.fx.hit(hx, hy, hz);
       applyDamage(G, victim, p.owner, d.damage * fall * mult, part, p.owner.pos, d.name);
       p.active = false;
     } else if (t < len) {

@@ -16,6 +16,7 @@ import { createHud } from './hud.js';
 import { createPost } from './post.js';
 import { createBlobs } from './blobs.js';
 import { createPlane } from './plane.js';
+import { createBlood } from './blood.js';
 import { dressSea } from './sea.js';
 import { clamp, rand } from './util.js';
 
@@ -88,7 +89,11 @@ async function boot() {
   const plane = createPlane();
   plane.visible = false; scene.add(plane);
 
+  const blood = createBlood(scene);
+  blood.set(store.get('blood', true) !== false);
+
   const G = {
+    blood,
     player, chars: [player, ...bots.list], bots, zone, fx, control, hud, camera, scene, renderer, heightAt,
     state: 'title', paused: false, testing: false, god: false, spectating: false, over: false,
     time: 0, matchTime: 0, frame: 0, alive: 24, botDamageScale: 0.7, flight: null, overT: 0, history: [],
@@ -107,7 +112,7 @@ async function boot() {
     },
     noise: (source, range) => source && botHear(G, source, range),
     onBotHurt: (victim, attacker) => botHurt(G, victim, attacker),
-    onPlayerHurt: (amount, from) => { hud.hurt(from); if (amount > 2) playSound('hurt'); },
+    onPlayerHurt: (amount, from) => { hud.hurt(from); if (amount > 0.5) control.hurt(player, amount, from); if (amount > 2) playSound('hurt'); },
     onPlayerHit: (part, killed) => { hud.marker(part === 'head', killed); playSound(killed ? 'kill' : part === 'head' ? 'headshot' : 'hit'); },
     onNearMiss: () => whiz(),
     /** footstep set for the ground under a position */
@@ -122,6 +127,7 @@ async function boot() {
       victim.rank = G.alive; G.alive--;
       loot.dropBox(victim);
       victim.air = victim.chute = false;
+      blood.death(victim);
       const by = attacker && attacker !== victim ? attacker : null;
       if (by) by.kills++;
       hud.feed(by ? `${by.name}  ▸  ${victim.name}  (${weapon}${part === 'head' ? ' · 헤드샷' : ''})` : `${victim.name}  탈락  (${weapon || '사고'})`, by === player || victim === player);
@@ -143,7 +149,7 @@ async function boot() {
     for (const g of grenades) { g.active = false; g.mesh.visible = false; }
     resetCombatant(player); player.air = true; player.pos.set(G.flight.x0, G.flight.y, G.flight.z0);
     player.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); player.pitch = -0.35;
-    control.reset(); control.eye = 1.62; hud.reset(); fx.clear(); zone.reset();
+    control.reset(); control.eye = 1.62; hud.reset(); fx.clear(); blood.clear(); zone.reset();
     loot.spawnLoot(scene);
     bots.reset(G.flight);
     plane.visible = true;
@@ -217,8 +223,14 @@ async function boot() {
     } else control.camera(G, camera, dt);
     camPos.copy(camera.position);
     bots.playerChute.visible = player.alive && player.chute && G.state === 'play';
-    if (bots.playerChute.visible) bots.playerChute.position.set(player.pos.x, player.pos.y + 5.2, player.pos.z);
+    if (bots.playerChute.visible) {
+      // the canopy swings with the body under it
+      const s = control.feel.swing;
+      bots.playerChute.position.set(player.pos.x, player.pos.y + 5.2, player.pos.z);
+      bots.playerChute.rotation.set(s.pitch * 5, 0, s.roll * 5);
+    }
     if (G.state !== 'title') { updateBotVisuals(G, dt, camPos); fx.update(dt); control.viewmodel(G, dt); }
+    blood.update(G, dt, 1);
     if (plane.visible) plane.userData.update(G.matchTime, G.state !== 'plane' || G.matchTime > 1.5);
     world.update(camPos.x, camPos.y, camPos.z, camera.rotation.y, camera.rotation.x);
     loot.updateItemVisibility(camPos.x, camPos.z);
@@ -239,6 +251,8 @@ async function boot() {
     blobs.update(G.state === 'title' ? [] : bots.list, camPos);
     renderer.setRenderTarget(null);
     renderer.clear();
+    // high over the ground (the drop) the depth buffer is too coarse for occlusion
+    post.aloft = camPos.y - heightAt(camPos.x, camPos.z) > 18;
     post.render();
     if (G.state === 'play') { renderer.clearDepth(); renderer.render(control.vm, control.vmCam); }
     if (G.state === 'play' || G.state === 'plane') hud.update(G, dt);
@@ -297,6 +311,9 @@ async function boot() {
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   $('sens').value = G.sens; $('sensVal').textContent = G.sens.toFixed(2);
   $('sens').addEventListener('input', e => { G.sens = +e.target.value; $('sensVal').textContent = G.sens.toFixed(2); store.set('sens', G.sens); });
+  const bloodButton = () => { $('blood').textContent = blood.enabled ? '켬' : '끔'; $('blood').classList.toggle('on', blood.enabled); };
+  $('blood').addEventListener('click', () => { blood.set(!blood.enabled); store.set('blood', blood.enabled); bloodButton(); if (G.state !== 'title') render(0); });
+  bloodButton();
   const best = store.get('best', null);
   if (best) $('bestLine').textContent = `최고 순위 #${best.rank} · 최다 처치 ${best.kills} · 우승 ${best.wins}회`;
 

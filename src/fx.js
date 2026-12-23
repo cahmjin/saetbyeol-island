@@ -190,6 +190,12 @@ export function createFx(scene, camera) {
     },
     /** dust off cloth where a round lands on someone */
     hit(x, y, z) { puff(x, y, z, 0xa79a84, 0.12, 0.55, 0.45, 0.75, 0, 0.25, 0); grit.emit(6, x, y, z, 0x5a5142, 1.4, 0.3, 9); },
+    /** a round on armour: sparks off the plate and a puff of webbing dust; without armour (blood switched off), dust alone */
+    armour(x, y, z, dx, dy, dz, plate) {
+      if (plate) sparks.emit(9, x, y, z, 0xffc37a, 3.2, 0.18, 10, -dx, -dy, -dz);
+      puff(x, y, z, 0xa79a84, 0.1, 0.45, 0.4, 0.6, -dx * 0.4, 0.2, -dz * 0.4);
+      grit.emit(5, x, y, z, 0x5a5142, 1.4, 0.3, 9);
+    },
     impact(x, y, z, nx, ny, nz, kind) {
       const push = (color, from, to, life, alpha, speed) => puff(x + nx * 0.06, y + ny * 0.06, z + nz * 0.06, color, from, to, life, alpha, nx * speed, ny * speed + 0.3, nz * speed);
       if (kind === 'metal') {
